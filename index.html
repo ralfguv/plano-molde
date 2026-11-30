@@ -2228,7 +2228,13 @@ main { scroll-margin-top: 80px; }
   const empty=()=>({global:true,materials:[],costs:[],models:[],spreads:[],rolls:[],deletedMaterials:[],deletedCosts:[]});
   const fold=name=>String(name??'').trim().toLocaleLowerCase('pt-BR');
   const materialKey=(project,item)=>item.catalogId||CutData.fabricCatalogId(project,item);
-  const replace=(catalog,group,record)=>({...catalog,[group]:[...catalog[group].filter(row=>row.id!==record.id),C.clone(record)]});
+  function reusableCost(record){
+    if(record.type!=='supply')return record;
+    const {amount,basis,...purchase}=record;
+    return purchase;
+  }
+
+  const replace=(catalog,group,record)=>({...catalog,[group]:[...catalog[group].filter(row=>row.id!==record.id),C.clone(group==='costs'?reusableCost(record):record)]});
   const remove=(catalog,group,ids)=>{
     const keys=new Set(ids);
     return {...catalog,[group]:catalog[group].filter(row=>!keys.has(row.id))};
@@ -2236,7 +2242,7 @@ main { scroll-margin-top: 80px; }
 
   function normalize(data) {
     const prior=data.catalog??{};
-    if(prior.global)return {...data,catalog:{...empty(),...prior}};
+    if(prior.global)return {...data,catalog:{...empty(),...prior,costs:(prior.costs??[]).map(reusableCost)}};
     let catalog=empty();
     const fabrics=new Map(),costs=new Map(),modelIds=new Map(),spreads=new Map(),rolls=new Map();
     for(const item of prior.materials??[]){
@@ -2821,6 +2827,7 @@ main { scroll-margin-top: 80px; }
   const html = (selector, value) => { $(selector).innerHTML = value; };
   const decimal = (value, digits = 2) => value == null ? '—' : new Intl.NumberFormat('pt-BR',{maximumFractionDigits:digits}).format(Math.abs(value)<1e-7?0:value);
   const money = value => value == null ? '—' : new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
+  const purchaseMoney = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:6});
   const figure = (value, unit, digits) => value == null ? '—' : `${decimal(value,digits)} ${unit}`;
   const button = (label, action, value = '', style = '', disabled = false) => `<button type="button" class="button ${style}" data-action="${action}" data-value="${encode(value)}" ${disabled?'disabled':''}>${encode(label)}</button>`;
   const icon = (label, glyph, action, value = '', style = '') => `<button type="button" class="icon-button ${style}" title="${encode(label)}" aria-label="${encode(label)}" data-action="${action}" data-value="${encode(value)}">${glyph}</button>`;
@@ -3787,7 +3794,7 @@ main { scroll-margin-top: 80px; }
       if(line.size)lineSizes.add(line.size);
       return `<tr>${batchCell(line.id,line.name||'Custo sem nome')}
         <td><strong>${encode(line.name||'Custo sem nome')}</strong></td><td>${encode(types.get(line.type))}</td>
-        <td>${input(`${f}.basis`,line.basis,{table:true,aria:'Base de cobrança',choices:costBases})}</td>
+        <td>${line.type==='supply'&&line.basis==='unit'?'Por peça':input(`${f}.basis`,line.basis,{table:true,aria:'Base de cobrança',choices:costBases})}</td>
         <td>${input(`${f}.amount`,line.amount,{table:true,num:true,min:0,nullable:true,aria:'Consumo na cobrança'})}</td>
         <td>${encode(line.unit||'—')}</td><td>${decimal(line.pack)}</td><td>${money(line.price)}</td>
         <td>${input(`${f}.model`,line.model||'',{table:true,aria:'Modelo de aplicação',choices:[['','Todos'],...modelOptions()]})}</td>
@@ -3821,36 +3828,78 @@ main { scroll-margin-top: 80px; }
       ${serviceRows?`<details class="foldout" id="services-by-model" ${serviceOpen?'open':''}><summary>Serviços por modelo</summary><div class="table-wrap"><table class="sheet"><thead><tr><th>Modelo</th><th>Serviço</th><th>Cobrança</th><th class="right">Subtotal</th></tr></thead><tbody>${serviceRows}</tbody></table></div></details>`:''}`);
   }
 
-  function addCost(entry,model=''){
+  function addCost(entry,model='',size=''){
     if(entry.category&&state.costs.some(line=>line.catalogId===entry.id&&line.model===model))throw Error('Este serviço já foi incluído no modelo.');
-    state.costs.push({...entry,id:C.id('custo'),size:'',model,catalogId:entry.id});
+    state.costs.push({...entry,id:C.id('custo'),size,model,catalogId:entry.id});
     changed();
   }
 
-  function chooseCostFromCatalog() {
+  function chooseCostFromCatalog({type='',itemId='',model=state.models.length===1?state.models[0].id:'',size='',amount=''}={}) {
     const entries=currentCatalog().costs;
-    if(!entries.length)return toast('Cadastre um insumo, serviço ou adicional com descrição para reutilizá-lo.');
-    const models=state.models.length===1?state.models[0].id:'';
+    const supplyOnly=type==='supply';
+    const models=[['','Todos os modelos'],...modelOptions()];
+    const sizesFor=id=>[...new Set(state.panels.filter(panel=>!id||C.modelOf(panel)===id).map(panel=>panel.size))];
     const choicesFor=id=>{
       const category=categoryKey(modelCategory(id));
-      return entries.filter(item=>!item.category||category&&categoryKey(item.category)===category).map(item=>[
-        item.id,`${new Map(costKinds).get(item.type)} · ${item.name}${item.category?' · '+item.category:''}${item.price==null?'':` · ${money(item.price)}`}`
-      ]);
+      return entries.filter(item=>(!type||item.type===type)&&(!item.category||category&&categoryKey(item.category)===category));
     };
-    modal('Usar item cadastrado',`<div class="field-grid two">${modalField('Aplicar ao modelo','applyModel',models,{choices:[['','Todos os modelos'],...modelOptions()]})}
-      ${modalField('Item do catálogo','catalogId','',{choices:[['','Selecione um item']]})}</div>`,'Adicionar ao custo',f=>{
-      const entry=entries.find(item=>item.id===f.catalogId);
-      if(!entry||!choicesFor(f.applyModel).some(([id])=>id===entry.id))throw Error('Selecione um item aplicável ao modelo.');
-      addCost(entry,f.applyModel);
+    modal(supplyOnly?'Adicionar insumo ao enfesto':'Usar item cadastrado',`<div class="field-grid two">${modalField('Aplicar ao modelo','applyModel',model,{choices:models})}
+      ${modalField(supplyOnly?'Insumo do catálogo':'Item do catálogo','catalogId','',{choices:[],required:true})}</div>
+      <div class="inline-actions"><button type="button" class="button small" id="new-supply-from-cost">Cadastrar insumo</button>
+      <button type="button" class="button small" id="edit-supply-purchase" hidden>Editar dados da compra</button></div>
+      <div id="supply-use-fields" hidden>
+        <div class="field-grid two">${modalField('<span id="supply-used-label">Consumo por peça</span>','amount',amount,{num:true})}
+        ${modalField('Tamanho','applySize','',{choices:[]})}</div>
+        <p class="secondary" id="supply-purchase-details"></p>
+        <p class="dialog-notice" id="supply-use-preview" role="status"></p>
+      </div>`,'Adicionar ao custo',f=>{
+      const entry=choicesFor(f.applyModel).find(item=>item.id===f.catalogId);
+      if(!entry)throw Error('Selecione um item aplicável ao modelo.');
+      if(entry.type!=='supply'){addCost(entry,f.applyModel);return;}
+      const used=checked(f.amount,'o consumo por peça',0);
+      if(used===0)throw Error('Informe um consumo por peça maior que zero.');
+      if(f.applySize&&!sizesFor(f.applyModel).includes(f.applySize))throw Error('Selecione um tamanho do modelo.');
+      addCost({id:entry.id,type:'supply',name:entry.name,unit:entry.unit,pack:entry.pack,price:entry.price,basis:'unit',amount:used},f.applyModel,f.applySize);
     });
-    const form=$('#dialog-form');
-    const update=()=>{
-      const choices=choicesFor(form.elements.applyModel.value);
-      form.elements.catalogId.innerHTML=options(choices.length?choices:[['','Nenhum item aplicável']]);
-      form.querySelector('button[type=submit]').disabled=!choices.length;
+    const form=$('#dialog-form'), controls=form.elements;
+    const selectedItem=()=>entries.find(item=>item.id===controls.catalogId.value);
+    const purchaseEdit=$('#edit-supply-purchase');
+    const updateUse=()=>{
+      const item=selectedItem(),supply=item?.type==='supply';
+      $('#supply-use-fields').hidden=!supply;
+      controls.amount.disabled=!supply;
+      controls.amount.required=supply;
+      controls.applySize.disabled=!supply;
+      purchaseEdit.hidden=!supply;
+      if(!supply)return;
+      const unit=item.unit?.trim();
+      text('#supply-used-label',`Consumo por peça${unit?' ('+unit+')':''}`);
+      const rate=C.purchaseCost(1,item.pack,item.price);
+      const fractionalTip=unit?.toLowerCase()==='m'?' Para 35 cm, informe 0,35 m.':'';
+      text('#supply-purchase-details',(rate==null?'Preço por unidade pendente. Complete os dados da compra.':`${purchaseMoney.format(rate)} por ${unit||'unidade de medida'}`)+fractionalTip);
+      const cost=C.purchaseCost(controls.amount.value,item.pack,item.price);
+      text('#supply-use-preview',rate==null?'Custo por peça pendente.':cost==null?'Informe a quantidade usada em uma peça.':`Custo por peça · ${purchaseMoney.format(cost)}`);
     };
-    form.elements.applyModel.addEventListener('change',update);
-    update();
+    const updateChoices=(selected,selectedSize)=>{
+      const applicable=choicesFor(controls.applyModel.value);
+      const choices=applicable.map(item=>[item.id,item.type==='supply'?item.name:
+        `${new Map(costKinds).get(item.type)} · ${item.name}${item.category?' · '+item.category:''}${item.price==null?'':` · ${money(item.price)}`}`]);
+      controls.catalogId.innerHTML=options([['',choices.length?'Selecione um item':'Nenhum item aplicável'],...choices],selected);
+      controls.applySize.innerHTML=options([['','Todos os tamanhos'],...sizesFor(controls.applyModel.value)],selectedSize);
+      form.querySelector('button[type=submit]').disabled=!choices.length;
+      updateUse();
+    };
+    controls.applyModel.addEventListener('change',()=>updateChoices(controls.catalogId.value,''));
+    controls.catalogId.addEventListener('change',()=>{controls.amount.value='';updateUse();});
+    controls.amount.addEventListener('input',updateUse);
+    const editPurchase=item=>{
+      const draft={type,itemId:controls.catalogId.value,model:controls.applyModel.value,size:controls.applySize.value,amount:controls.amount.value};
+      editSupply(item,{back:{label:'Voltar ao lançamento',open:()=>chooseCostFromCatalog(draft)},
+        after:(record,canNavigate)=>{if(canNavigate)chooseCostFromCatalog({...draft,itemId:record.id,amount:item?.unit===record.unit?draft.amount:''});}});
+    };
+    $('#new-supply-from-cost').addEventListener('click',()=>editPurchase(null));
+    purchaseEdit.addEventListener('click',()=>editPurchase(selectedItem()));
+    updateChoices(itemId,size);
   }
 
   const catalogCollection=tab=>['materials','models','spreads','rolls'].includes(tab)?tab:'costs';
@@ -3938,7 +3987,11 @@ main { scroll-margin-top: 80px; }
         },
         spreads:()=>`${item.table==null?'Mesa sem limite':figure(item.table/1000,'m')} · ${item.layers} camada(s)`,
         rolls:()=>currentCatalog().materials.find(row=>row.id===item.fabricId)?.name??'Tecido removido',
-        costs:()=>`${new Map(costBases).get(item.basis)||'Por peça'} · ${price}${item.category?' · '+item.category:''}`
+        costs:()=>{
+          if(item.type!=='supply')return `${new Map(costBases).get(item.basis)||'Por peça'} · ${price}${item.category?' · '+item.category:''}`;
+          const rate=C.purchaseCost(1,item.pack,item.price);
+          return `${item.unit||'Unidade a preencher'} · ${rate==null?'Compra a preencher':purchaseMoney.format(rate)+' por '+(item.unit||'unidade de medida')}`;
+        }
       };
       const detail=details[group]();
       const key=pairKey(tab,item.id);
@@ -3958,15 +4011,46 @@ main { scroll-margin-top: 80px; }
     if(currentCatalog()[group].some(row=>row.id!==id&&(type==null||row.type===type)&&CutCatalog.fold(row.name)===CutCatalog.fold(name)))throw Error('Já existe um cadastro com este nome.');
   }
 
+  function editSupply(current,{after,back=backToCatalog('supply')}={}){
+    const item=current??{id:C.id('catalogo-custo'),name:'',unit:'',pack:null,price:null};
+    modal(current?'Editar insumo':'Cadastrar insumo',`<div class="field-grid two">
+      ${modalField('Nome do insumo','name',item.name,{required:true,max:100})}
+      ${modalField('Unidade de medida','unit',item.unit,{required:true,max:20,list:'supply-units'})}
+      ${modalField('<span id="supply-pack-label">Quantidade comprada</span>','pack',item.pack,{num:true})}
+      ${modalField('Valor total pago (R$)','price',item.price,{num:true})}</div>
+      <datalist id="supply-units"><option value="m">Metro</option><option value="pç">Peça</option><option value="un.">Unidade</option><option value="kg">Quilograma</option></datalist>
+      <p class="secondary">Informe a quantidade total coberta pelo valor pago. Para um pacote com mil etiquetas, digite 1000.</p>
+      <p id="supply-purchase-preview" class="dialog-notice" role="status"></p>`,'Salvar cadastro',f=>{
+      const {amount,basis,...purchase}=item;
+      const pack=checked(f.pack,'a quantidade comprada',0,true);
+      if(pack===0)throw Error('Informe uma quantidade comprada maior que zero.');
+      const record={...purchase,type:'supply',name:requiredText(f.name,'o nome do insumo'),unit:requiredText(f.unit,'a unidade de medida'),
+        pack,price:checked(f.price,'o valor total pago',0,true),catalogUpdated:Date.now()};
+      requireUnique('costs',record.name,record.id,record.type);
+      const next=after?(_,canNavigate)=>after(record,canNavigate):null;
+      return saveCatalog(catalog=>CutCatalog.replace(catalog,'costs',record),'supply',next);
+    },false,{back});
+    const controls=$('#dialog-form').elements;
+    const preview=()=>{
+      const unit=controls.unit.value.trim(),rate=C.purchaseCost(1,controls.pack.value,controls.price.value);
+      text('#supply-pack-label',`Quantidade comprada${unit?' ('+unit+')':''}`);
+      text('#supply-purchase-preview',rate==null?'Informe a quantidade comprada e o valor pago para calcular o preço por unidade.':
+        `Preço de compra · ${purchaseMoney.format(rate)} por ${unit||'unidade de medida'}`);
+    };
+    for(const name of ['unit','pack','price'])controls.namedItem(name).addEventListener('input',preview);
+    preview();
+  }
+
   function catalogItemEditor(tab,current,use=false){
     if(tab==='materials')return editMaterial(current,true);
     if(tab==='models')return modelModal(current);
     if(tab==='spreads')return editSpread(current);
     if(tab==='rolls')return editRoll(current,true);
+    if(tab==='supply')return editSupply(current);
     const item=current||{id:C.id('catalogo-custo'),type:tab,name:'',basis:tab==='extra'?'lot':'unit',amount:1,unit:'un.',pack:1,price:null};
     const kind=catalogLabels.get(tab).toLocaleLowerCase('pt-BR');
     modal(current?`Editar ${kind}`:`Cadastrar ${kind}`,`<div class="field-grid three">
-      ${modalField('Nome','name',item.name,{required:true,max:100})}${modalField('Tipo','type',item.type,{choices:costKinds})}${modalField('Cobrança','basis',item.basis,{choices:costBases})}
+      ${modalField('Nome','name',item.name,{required:true,max:100})}${modalField('Tipo','type',item.type,{choices:costKinds.filter(([key])=>key!=='supply')})}${modalField('Cobrança','basis',item.basis,{choices:costBases})}
       ${modalField('Unidade de medida','unit',item.unit,{max:20,list:'cost-units'})}
       ${modalField('<span id="cost-used-label">Quantidade usada</span>','amount',item.amount,{num:true})}
       ${modalField('Conteúdo do rolo ou pacote','pack',item.pack,{num:true})}
@@ -3974,7 +4058,6 @@ main { scroll-margin-top: 80px; }
       <div id="cost-category-field">${modalField('Categoria do modelo','category',item.category||'',{max:70,list:'cost-service-categories'})}</div>
       <datalist id="cost-service-categories">${categoryOptions()}</datalist>
       <datalist id="cost-units"><option value="m">Metro</option><option value="un.">Unidade</option><option value="kg">Quilograma</option></datalist>
-      <p class="secondary">Use a mesma unidade no consumo e na compra. Para elástico e galão, use m. Por exemplo, 35 cm correspondem a 0,35 m.</p>
       <p id="cost-item-preview" class="dialog-notice" role="status"></p>`,'Salvar cadastro',f=>{
       const record={id:item.id,name:requiredText(f.name,'o nome'),type:f.type,basis:f.basis,amount:checked(f.amount,'a quantidade usada',0,!use),
         unit:f.unit.trim(),pack:checked(f.pack,'a quantidade na compra',.001,!use),price:checked(f.price,'o preço',0,true),catalogUpdated:Date.now()};
@@ -5006,7 +5089,7 @@ self.onmessage = ({data}) => {
     'project-edit':()=>modal('Nome do projeto',modalField('Nome','name',state.name,{required:true,max:80}),'Salvar nome',f=>{state.name=requiredText(f.name,'o nome do projeto');changed();}),
     'material-edit':()=>editMaterial(mat()),'material-new':()=>editMaterial(null),'roll-edit':()=>editRoll(roll()),'roll-new':()=>editRoll(null),
     'use-current-fabric':()=>changeRiskFabric(mat()?.id??''),
-    'cost-catalog':chooseCostFromCatalog,
+    'cost-catalog':()=>chooseCostFromCatalog(),
     'catalog-list':catalogList,'catalog-new':tab=>catalogItemEditor(tab),
     'catalog-edit':key=>{
       const [tab,id]=JSON.parse(key),item=currentCatalog()[catalogCollection(tab)].find(row=>row.id===id);
@@ -5129,7 +5212,7 @@ self.onmessage = ({data}) => {
       if(angles.length&&!angles.some(a=>Math.abs(a-item.angle)<0.001))item.angle=angles[0];
       changed({history});
     },
-    'cost-new':type=>catalogItemEditor(type,null,true),
+    'cost-new':type=>type==='supply'?chooseCostFromCatalog({type}):catalogItemEditor(type,null,true),
 
     'cost-remove':removeCostLine,
     'dialog-back':()=>{importing=null;dialogBack?.();},
