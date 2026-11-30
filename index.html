@@ -3116,22 +3116,37 @@ main { scroll-margin-top: 80px; }
 
   function pickModel(importFiles=false,files,afterAttach){
     const attached=new Set(state.models.map(model=>model.catalogId));
-    const entries=currentCatalog().models.filter(model=>importFiles||!attached.has(model.id)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-    const choices=entries.map(m=>[m.id,`${m.name} · ${m.panels.length?m.panels.length+(m.panels.length===1?' molde':' moldes'):'sem moldes'}`]);
+    const entries=[...currentCatalog().models].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    const pending=new Set(importFiles?[]:modelsToUpdate().map(model=>model.id));
+    const first=(importFiles?null:entries.find(model=>!attached.has(model.id)))??entries[0];
+    const choices=entries.map(model=>[
+      model.id,`${model.name} · ${model.panels.length?countLabel(model.panels.length,'molde','moldes'):'sem moldes'}${attached.has(model.id)?' · Já no projeto':''}`
+    ]);
+    const actionLabel=id=>{
+      if(importFiles)return 'Escolher arquivos';
+      if(!attached.has(id))return 'Adicionar modelo';
+      if(pending.has(id))return 'Trazer moldes novos';
+      return afterAttach?'Usar na composição':'Ver modelo';
+    };
     const create=button('Criar novo modelo','model-create','use');
-    const empty=attached.size&&!importFiles?'Todos os modelos cadastrados já estão neste projeto.':'Nenhum modelo cadastrado.';
-    modal(importFiles?'Importar moldes':'Adicionar modelo',`${entries.length?modalField('Modelo cadastrado','model',entries[0].id,{choices}):`<p>${empty}</p>`}<div class="inline-actions">${create}</div>`,
-      entries.length?(importFiles?'Escolher arquivos':'Adicionar modelo'):'',entries.length?f=>{
+    modal(importFiles?'Importar moldes':'Adicionar modelo',`${first?modalField('Modelo cadastrado','model',first.id,{choices}):'<p>Nenhum modelo cadastrado.</p>'}<div class="inline-actions">${create}</div>`,
+      first?actionLabel(first.id):'',first?f=>{
         const model=entries.find(m=>m.id===f.model);
         if(!model)throw Error('Selecione um modelo.');
         if(importFiles){
           if(files){openFiles(files,{id:model.id,use:true});return false;}
           startImport(model.id,true);return false;
         }
-        attachModel(model);
+        if(!attached.has(model.id))attachModel(model);
+        else if(pending.has(model.id))attachModel(model,true);
+        else if(!afterAttach){modelModal(model,true);return false;}
         if(afterAttach){afterAttach();return false;}
         return true;
       }:null,false,{back:afterAttach?{label:'Voltar à composição',open:afterAttach}:undefined});
+    if(first&&!importFiles){
+      const form=$('#dialog-form'),select=form.elements.namedItem('model');
+      select.onchange=()=>{form.querySelector('button[type=submit]').textContent=actionLabel(select.value);};
+    }
   }
 
   function attachModel(record,replaceExisting=false,replacePanels=new Set()){
