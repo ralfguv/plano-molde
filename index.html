@@ -84,6 +84,7 @@ main { scroll-margin-top: 80px; }
 .plot-scroller.plot-empty { height: 150px; }
 .bench-grid:has(.plot-empty) { min-height: 150px; }
 .tray-name { display: block; max-width: 100%; }
+.tray-actions [data-action="remove-risk-item"] { color: var(--red); }
 .tray-item .secondary.negative { color: var(--red); white-space: normal; }
 .composition-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: .65rem; flex-wrap: wrap; }
 .composition-group { min-width: 0; }
@@ -2801,6 +2802,7 @@ main { scroll-margin-top: 80px; }
     target.items=[];
     delete target.composition;
     delete target.panelOverrides;
+    delete target.removedMolds;
   }
 
   function activateFabric(material){
@@ -3309,7 +3311,7 @@ main { scroll-margin-top: 80px; }
     if(!cfg){
       plot.setAttribute('width','100%');plot.setAttribute('height','150');plot.setAttribute('viewBox','0 0 800 150');
       plot.replaceChildren();
-      html('#plot-toolbar','');html('#plot-footer','');
+      html('#plot-toolbar',undo.length?button('Desfazer','undo','','small'):'');html('#plot-footer','');
       lastProjection=null;desk=null;return;
     }
     const visibleW=scroller.clientWidth||850, visibleH=scroller.clientHeight||354;
@@ -3402,10 +3404,10 @@ main { scroll-margin-top: 80px; }
       const error=desk?.a.errors.get(item.id);
       const display=error??(item.x==null?'Pendente':item.locked?'Travado':'Na mesa');
       const name=`${p.name} · ${names(p)}`;
-      return `<div class="tray-item ${item.id===selected?'active':''}"><span class="thumb">${mini(p.points,color(p))}</span><div><button type="button" class="tray-name" data-action="select-item" data-value="${encode(item.id)}" aria-pressed="${item.id===selected}" title="${encode(name)}">${encode(name)}</button><span class="${error?'secondary negative':'secondary'}">${encode(display)}</span></div><div class="tray-actions">${item.x==null?icon('Colocar na mesa','+', 'place',item.id):icon('Voltar para pendentes','−','unplace',item.id)}${icon('Editar este molde','✎','panel-edit',p.id)}</div></div>`;
+      return `<div class="tray-item ${item.id===selected?'active':''}"><span class="thumb">${mini(p.points,color(p))}</span><div><button type="button" class="tray-name" data-action="select-item" data-value="${encode(item.id)}" aria-pressed="${item.id===selected}" title="${encode(name)}">${encode(name)}</button><span class="${error?'secondary negative':'secondary'}">${encode(display)}</span></div><div class="tray-actions">${item.x==null?icon('Colocar na mesa','+', 'place',item.id):icon('Voltar para pendentes','−','unplace',item.id)}${icon('Editar este molde','✎','panel-edit',p.id)}${icon('Remover do risco','×','remove-risk-item',item.id,'remove')}</div></div>`;
     }).join('') || '<div class="empty">Os moldes preparados aparecem aqui.</div>';
     const position=sel?.x!=null?`<div class="tray-selected"><strong>Posição do molde · mm</strong><div class="field-grid two">${field('Comprimento X','item.x',Math.round(sel.x*100)/100,{num:true,min:0})}${field('Largura Y','item.y',Math.round(sel.y*100)/100,{num:true,min:0})}</div></div>`:'';
-    html('#panel-tray',`<div class="tray-header"><div><h3>Moldes neste risco ${help('moldes neste risco','Selecione um molde na lista para girar, travar ou ajustar a posição.')}</h3>${r?.items.length?`<span class="secondary">${placed} na mesa · ${pending} ${pending===1?'pendente':'pendentes'}</span>`:''}</div></div><div class="tray-list">${rows}</div>${position}<div class="tray-library">${button('Moldes do projeto','panels','','small')}${button('Criar molde','panel-new','','small',!state.models.length)}</div>`);
+    html('#panel-tray',`<div class="tray-header"><div><h3>Moldes neste risco ${help('moldes neste risco','Use × para remover um molde do risco. O botão − apenas devolve o molde para os pendentes.')}</h3>${r?.items.length?`<span class="secondary">${placed} na mesa · ${pending} ${pending===1?'pendente':'pendentes'}</span>`:''}</div></div><div class="tray-list">${rows}</div>${position}<div class="tray-library">${button('Moldes do projeto','panels','','small')}${button('Criar molde','panel-new','','small',!state.models.length)}</div>`);
     $('#panel-tray .tray-list').scrollTop=scroll;
   }
 
@@ -3641,6 +3643,7 @@ main { scroll-margin-top: 80px; }
       for(const scenario of state.scenarios)for(const risk of scenario.risks){
         risk.items=risk.items.filter(p=>!panels.has(p.panel));
         if(risk.panelOverrides)risk.panelOverrides=risk.panelOverrides.filter(id=>!panels.has(id));
+        if(risk.removedMolds)risk.removedMolds=risk.removedMolds.filter(item=>!panels.has(item.panel));
       }
       state.models=state.models.filter(item=>!keys.has(item.id));
       state.grade=state.grade.filter(item=>!keys.has(C.modelOf(item)));
@@ -3834,7 +3837,7 @@ main { scroll-margin-top: 80px; }
 
   function selectedHistory() {
     const r=risk();
-    return {riskId:r.id,items:C.clone(r.items),composition:r.composition,panelOverrides:r.panelOverrides};
+    return {riskId:r.id,items:C.clone(r.items),composition:r.composition,panelOverrides:r.panelOverrides,removedMolds:r.removedMolds};
   }
 
   function parseManual(value) {
@@ -3966,6 +3969,7 @@ main { scroll-margin-top: 80px; }
         for(const s of state.scenarios)for(const r of s.risks){
           r.items=r.items.filter(item=>!keys.has(item.panel));
           if(r.panelOverrides)r.panelOverrides=r.panelOverrides.filter(id=>!keys.has(id));
+          if(r.removedMolds)r.removedMolds=r.removedMolds.filter(item=>!keys.has(item.panel));
         }
         if(!chosen())selected=null;
         undo=[];changed();panelList();return false;
@@ -3995,8 +3999,15 @@ main { scroll-margin-top: 80px; }
 
   const countLabel=(count,singular,plural)=>`${count} ${count===1?singular:plural}`;
 
-  function carryPlacements(previous,items){
-    const key=item=>JSON.stringify([item.panel,item.mirror]);
+  function cutSide(item,cfg){
+    const panel=getPanel(item.panel);
+    return Boolean(panel?.side==='pair'&&!(cfg?.tubular&&panel.fold==='none')&&item.mirror);
+  }
+
+  const cutInstanceKey=(item,cfg)=>JSON.stringify([item.panel,cutSide(item,cfg)]);
+
+  function carryPlacements(previous,items,cfg){
+    const key=item=>cutInstanceKey(item,cfg);
     const placed=new Map();
     for(const item of previous.filter(item=>item.x!=null)){
       const part=key(item);
@@ -4005,8 +4016,41 @@ main { scroll-margin-top: 80px; }
     }
     for(const item of items){
       const prior=placed.get(key(item))?.shift();
-      if(prior)Object.assign(item,{x:prior.x,y:prior.y,angle:prior.angle,locked:prior.locked});
+      if(prior)Object.assign(item,{x:prior.x,y:prior.y,angle:prior.angle,mirror:prior.mirror,locked:prior.locked});
     }
+  }
+
+  function currentRiskQuantities(r,cfg){
+    if(r.composition)return r.composition;
+    const counts=new Map(), quantities={};
+    for(const item of r.items){
+      const panel=getPanel(item.panel);
+      if(!panel)continue;
+      const [left,right]=C.contribution(panel,item,Boolean(cfg?.tubular));
+      const total=counts.get(panel.id)??[0,0];
+      counts.set(panel.id,[total[0]+left,total[1]+right]);
+    }
+    for(const [id,[left,right]] of counts){
+      const panel=getPanel(id),key=C.keyOf(panel);
+      const paired=panel.side==='pair'?Math.max(left,right):left;
+      const doubles=cfg?.tubular&&panel.side==='any'&&panel.fold==='none';
+      const amount=doubles?Math.floor((paired-2)/panel.qty)+1:Math.ceil(paired/panel.qty);
+      quantities[key]=Math.max(quantities[key]??0,amount);
+    }
+    return quantities;
+  }
+
+  function removeRiskItem(id){
+    const r=risk(),item=r?.items.find(entry=>entry.id===id);
+    if(!item)return;
+    const cfg=C.config(state,r),history=selectedHistory();
+    const mirror=cutSide(item,cfg);
+    r.composition=currentRiskQuantities(r,cfg);
+    r.removedMolds=[...(r.removedMolds??[]),{panel:item.panel,mirror}];
+    r.items=r.items.filter(entry=>entry.id!==id);
+    if(selected===id)selected=null;
+    changed({history});
+    toast('Molde removido deste risco. Use Desfazer para restaurar.');
   }
 
   function modelsToUpdate(){
@@ -4043,6 +4087,15 @@ main { scroll-margin-top: 80px; }
     }
 
     const bySize=new Map(), byModel=new Map(), prior=new Set(r.panelOverrides??[]);
+    const baseline=currentRiskQuantities(r,cfg), editing=Boolean(r.composition||r.items.length);
+    const removedBySize=new Map();
+    for(const item of r.removedMolds??[]){
+      const panel=getPanel(item.panel);
+      if(panel){
+        const key=C.keyOf(panel);
+        removedBySize.set(key,(removedBySize.get(key)??0)+1);
+      }
+    }
     for(const panel of state.panels){
       const key=C.keyOf(panel),model=C.modelOf(panel);
       if(!bySize.has(key)){
@@ -4054,40 +4107,73 @@ main { scroll-margin-top: 80px; }
       const row=bySize.get(key);
       (panel.material&&panel.material!==r.material?row.other:row.compatible).push(panel);
     }
+    for(const row of bySize.values()){
+      const oldQuantity=row.model===C.BASE_MODEL?baseline[row.size]:null;
+      row.amount=baseline[row.key]??oldQuantity??(editing||!row.compatible.length?0:1);
+      row.cutCount=0;
+    }
+    for(const item of r.items){
+      const panel=getPanel(item.panel),row=panel&&bySize.get(C.keyOf(panel));
+      if(row)row.cutCount++;
+    }
     const groups=[...byModel].map(([model,rows])=>{
       const name=C.modelName(state,{model});
       const fields=rows.map(row=>{
         const {index,size,compatible,other}=row;
         const allow=other.length>0&&other.every(panel=>prior.has(panel.id));
-        const amount=r.composition?.[row.key]??(r.composition||!compatible.length?0:1);
+        const removed=removedBySize.get(row.key)??0;
         const fabrics=[...new Set(other.map(panel=>state.materials.find(material=>material.id===panel.material)?.name??'tecido anterior'))];
         const fabricNote=other.length?`<label class="composition-fabric"><input type="checkbox" name="allow${index}" data-compose-fabric="${index}" ${allow?'checked':''}> Usar moldes de ${encode(fabrics.join(', '))} neste risco</label>`:'';
+        const restore=removed?`<label class="composition-fabric"><input type="checkbox" name="restore${index}"> Repor ${countLabel(removed,'molde removido','moldes removidos')}</label>`:'';
         return `<div class="composition-size">
-          ${modalField(encode(size),`s${index}`,amount,{num:true,aria:`${name} · ${size} · peças por camada`})}
-          <span class="secondary">${compatible.length?countLabel(compatible.length,'molde disponível','moldes disponíveis'):'Moldes com outro tecido indicado'}</span>${fabricNote}</div>`;
+          ${modalField(encode(size),`s${index}`,row.amount,{num:true,aria:`${name} · ${size} · peças por camada`})}
+          <span class="secondary">${editing?countLabel(row.cutCount,'molde no risco','moldes no risco'):compatible.length?countLabel(compatible.length,'molde disponível','moldes disponíveis'):'Moldes com outro tecido indicado'}</span>${fabricNote}${restore}</div>`;
       }).join('');
       return `<fieldset class="composition-group"><legend>${encode(name)}</legend><div class="composition-sizes">${fields}</div></fieldset>`;
     }).join('');
     const tubular=cfg.tubular?'<p class="secondary">No tecido tubular, contornos sem dobra podem cortar duas unidades. Confira o total depois de posicionar os moldes.</p>':'';
     modal('Compor risco',`<div class="composition-intro"><div><strong>${encode(r.name)}</strong><p class="secondary">${encode(cfg.material.name)} · ${countLabel(r.layers,'camada','camadas')}</p></div><div class="inline-actions">${updateModels}${addModel}</div></div>
-      <p>Informe a quantidade de peças de cada tamanho em uma camada. Use zero para retirar um tamanho deste risco.</p>${groups}${tubular}`,
-      'Preparar moldes',f=>{
-        const q={},overrides=[];
+      <p>Informe a quantidade final de peças por tamanho em uma camada. Use zero para retirar o tamanho do risco.</p>
+      ${removedBySize.size?'<p class="secondary">Para manter as exclusões manuais, mantenha a quantidade do tamanho. Para desfazê-las, marque Repor ou altere a quantidade.</p>':''}${groups}${tubular}`,
+      editing?'Salvar composição':'Preparar moldes',f=>{
+        const q={},overrides=[],unchanged=new Set();
         for(const row of bySize.values()){
           const amount=checked(f[`s${row.index}`],`a quantidade de ${names(row,true)}`,0,false,true);
           q[row.key]=amount;
           if(!amount)continue;
+          if(amount===row.amount&&!f[`restore${row.index}`])unchanged.add(row.key);
           if(!row.compatible.length&&!f[`allow${row.index}`])throw Error(`Autorize o uso dos moldes de ${names(row,true)} neste tecido ou informe zero para esse tamanho.`);
           for(const panel of row.compatible)if(!panel.material)overrides.push(panel.id);
           if(f[`allow${row.index}`])overrides.push(...row.other.map(panel=>panel.id));
         }
-        const items=C.instances(state,{...r,panelOverrides:overrides},q);
-        if(!items.length)throw Error('Informe pelo menos uma peça por camada.');
-        carryPlacements(r.items,items);
+        const excluded=new Map(),removedMolds=[];
+        for(const item of r.removedMolds??[]){
+          const panel=getPanel(item.panel);
+          if(!panel||!unchanged.has(C.keyOf(panel)))continue;
+          const key=cutInstanceKey(item,cfg);
+          excluded.set(key,(excluded.get(key)??0)+1);
+        }
+        const legacyCounts=new Map();
+        const legacy=!r.composition&&r.items.length>0;
+        if(legacy)for(const item of r.items){
+          const key=cutInstanceKey(item,cfg);
+          legacyCounts.set(key,(legacyCounts.get(key)??0)+1);
+        }
+        const items=C.instances(state,{...r,panelOverrides:overrides},q).filter(item=>{
+          const key=cutInstanceKey(item,cfg),panel=getPanel(item.panel);
+          if(excluded.get(key)>0)excluded.set(key,excluded.get(key)-1);
+          else if(legacy&&unchanged.has(C.keyOf(panel))&&(panel.material===r.material||prior.has(panel.id))){
+            const count=legacyCounts.get(key)??0;
+            if(count){legacyCounts.set(key,count-1);return true;}
+          }else return true;
+          removedMolds.push({panel:item.panel,mirror:cutSide(item,cfg)});
+          return false;
+        });
+        carryPlacements(r.items,items,cfg);
         const hist=selectedHistory();
-        Object.assign(r,{items,composition:q,panelOverrides:overrides});
+        Object.assign(r,{items,composition:q,panelOverrides:overrides,removedMolds});
         selected=null;changed({history:hist});
-        toast(`${countLabel(items.length,'molde preparado','moldes preparados')} para este risco.`);
+        toast(items.length?`Composição salva. ${countLabel(items.length,'molde','moldes')} no risco.`:'Composição salva. O risco ficou sem moldes.');
       },true,{notice});
     const form=$('#dialog-form');
     form.querySelectorAll('[data-compose-fabric]').forEach(input=>input.onchange=()=>{
@@ -4597,6 +4683,7 @@ self.onmessage = ({data}) => {
       selected=key;changed({history});
     },
     unplace:key=>{const p=risk().items.find(item=>item.id===key);if(p.locked)return toast('Destrave o molde primeiro.');const history=selectedHistory();p.x=null;p.y=null;changed({history});},
+    'remove-risk-item':removeRiskItem,
     undo:()=>{
       const prior=undo.pop();
       if(!prior)return;
@@ -4605,6 +4692,7 @@ self.onmessage = ({data}) => {
         r.items=prior.items;
         if(prior.composition)r.composition=prior.composition;else delete r.composition;
         if(prior.panelOverrides)r.panelOverrides=prior.panelOverrides;else delete r.panelOverrides;
+        if(prior.removedMolds)r.removedMolds=prior.removedMolds;else delete r.removedMolds;
         if(!chosen())selected=null;
       }
       changed();
