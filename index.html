@@ -42,6 +42,11 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 .entry-card h1 { margin: 0 0 12px; }
 .entry-card form { display: grid; gap: 14px; }
 .entry-card form .button { justify-self: start; }
+.dialog-notice { margin: 0 0 .85rem; padding: .62rem .8rem; border: 1px solid #b8dacd; border-radius: 7px; background: var(--soft); color: var(--green-dark); font-weight: 600; }
+.dialog-foot [data-action="dialog-back"] { margin-right: auto; }
+.catalog-search { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin: 0 0 .8rem; }
+.catalog-search .field { flex: 1 1 13rem; max-width: 24rem; }
+.catalog-search .secondary { margin-bottom: .36rem; }
 </style>
 </head>
 <body>
@@ -61,7 +66,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   <header class="masthead">
     <a class="brand" href="#projeto"><span class="brand-mark" aria-hidden="true">▦</span><span>Plano Molde</span></a>
     <nav aria-label="Seções"><a href="#tecidos">Tecido e rolo</a><a href="#mesa">Mesa de corte</a><a href="#custos">Custos</a></nav>
-    <div class="mast-actions"><span id="save-state" role="status"></span><button class="head-secondary" data-action="backup">Backup</button><button class="head-secondary" data-action="project-list">Projetos</button><button class="head-secondary" data-action="catalog-list" data-value="materials">Cadastros</button><button class="head-primary" data-action="save">Salvar projeto</button><button class="head-secondary" data-action="sign-out">Sair</button></div>
+    <div class="mast-actions"><span id="save-state" role="status"></span><button class="head-secondary" data-action="backup">Backup</button><button class="head-secondary" data-action="project-list">Projetos</button><button class="head-secondary" data-action="catalog-list">Cadastros</button><button class="head-primary" data-action="save">Salvar projeto</button><button class="head-secondary" data-action="sign-out">Sair</button></div>
   </header>
   <main id="projeto">
     <div class="hero">
@@ -89,7 +94,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   </div>
   <input type="file" id="files" multiple accept=".dxf,.aama,.rul,.svg,.plt,.hpgl" hidden>
   <input type="file" id="data-file-input" accept=".json,application/json" hidden>
-  <dialog id="dialog"><form id="dialog-form" method="dialog"><div id="dialog-inner"></div></form></dialog>
+  <dialog id="dialog" aria-labelledby="dialog-title"><form id="dialog-form" method="dialog"><div id="dialog-inner"></div></form></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script id="engine">
 (() => {
@@ -2555,7 +2560,8 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   let renderOptions = {}, database = null, saveTimer = 0, toastTimer = 0, dialogHandler = null, lastProjection = null;
   let cloud, cloudUser, workspace=null, remoteRevision=0, queued=Promise.resolve();
   let draft=null, recoveryDraft=null, lastSaved=null, cloudConflict=false, opening=false;
-  let catalogSaving=false;
+  let catalogSaving=false, dialogBack=null, lastCatalogTab='materials';
+  const catalogQueries=new Map(), catalogLabels=new Map([['materials','Tecido'],['spreads','Enfesto'],['models','Modelo'],['rolls','Rolo'],['supply','Insumo'],['service','Serviço'],['extra','Adicional']]);
   let blankProjectId=null;
   const plot = $('#plot'), dialog = $('#dialog');
   const tooltip=document.createElement('div');
@@ -2779,22 +2785,30 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return task;
   }
 
-  async function saveCatalog(transform,tab,after){
+  async function saveCatalog(transform,tab,after,message='Cadastro salvo.'){
     if(catalogSaving)return false;
     catalogSaving=true;
     const submit=$('#dialog-form button[type=submit]');
-    if(submit)submit.disabled=true;
+    const back=$('#dialog-form [data-action="dialog-back"]');
+    const label=submit?.textContent;
+    if(submit){submit.disabled=true;submit.textContent=submit.classList.contains('delete-confirm')?'Excluindo…':'Salvando…';}
+    if(back)back.disabled=true;
     try{
       const catalog=transform(currentCatalog());
       stage({...workspace,catalog});
       await flush();
-      if(after)return after();
-      render();
-      catalogList(tab);
+      const canNavigate=dialog.open&&Boolean(submit?.isConnected);
+      if(after)after(message,canNavigate);
+      else{
+        render();
+        if(canNavigate)catalogList(tab,message);
+      }
+      if(!dialog.open)toast(message);
       return false;
     }finally{
       catalogSaving=false;
-      if(submit)submit.disabled=false;
+      if(submit){submit.disabled=false;submit.textContent=label;}
+      if(back)back.disabled=false;
     }
   }
 
@@ -2939,6 +2953,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     stopWorker(false);
     if(dialog.open)dialog.close();
     cloudUser=null;workspace=null;draft=null;recoveryDraft=null;lastSaved=null;cloudConflict=false;importing=null;
+    catalogQueries.clear();lastCatalogTab='materials';
     state=undefined;
     showEntry('Entre para acessar seus projetos e cadastros.',true);
   }
@@ -3045,49 +3060,62 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return model;
   }
 
-  function modelModal(record,use=false){
+  function openCatalogModel(id,use=false,notice){
+    const record=currentCatalog().models.find(model=>model.id===id);
+    if(record)modelModal(record,use,notice);
+    else catalogList('models',notice);
+  }
+
+  const backToModel=(id,use)=>({label:'Voltar ao modelo',open:()=>openCatalogModel(id,use)});
+
+  function modelModal(record,use=false,notice){
     const id=record?.id??C.id('modelo-cat');
+    const modelKey=item=>JSON.stringify([id,item,use]);
+    const scopeData=`data-model="${encode(id)}" data-use="${use}"`;
     const nameField=modalField('Nome do modelo','name',record?.name||'',{required:true,max:80});
     const rows=record?.panels.map(p=>registerRow(p.id,`${p.name} · ${p.size}`,p.grainConfirmed?'Fio confirmado':'Fio a confirmar',
-      button('Editar','global-panel-edit',pairKey(id,p.id),'small')+
-      button('Exportar','global-panel-export',pairKey(id,p.id),'small')+button('Excluir','global-panel-delete',pairKey(id,p.id),'small danger'))).join('')??'';
-    const moldes=record?tableForItems('model-patterns','Moldes associados',button('Importar moldes',use?'model-import-use':'model-import',id,'small main')+button('Criar molde','global-panel-edit',pairKey(id,''),'small'),rows,'Nenhum molde associado.').replace('data-batch-scope="model-patterns"',`data-batch-scope="model-patterns" data-model="${encode(id)}"`):'';
+      button('Editar','global-panel-edit',modelKey(p.id),'small')+
+      button('Exportar','global-panel-export',modelKey(p.id),'small')+button('Excluir','global-panel-delete',modelKey(p.id),'small danger'))).join('')??'';
+    const moldes=record?tableForItems('model-patterns','Moldes associados',button('Importar moldes',use?'model-import-use':'model-import',id,'small main')+button('Criar molde','global-panel-edit',modelKey(''),'small'),rows,'Importe um arquivo ou crie um molde para este modelo.').replace('data-batch-scope="model-patterns"',`data-batch-scope="model-patterns" ${scopeData}`):'';
     const exports=record?.exports?.map(file=>registerRow(file.name,file.name,'Par DXF e RUL',
       button('DXF','global-grade-download',JSON.stringify([id,file.name,'dxf']),'small')+
       button('RUL','global-grade-download',JSON.stringify([id,file.name,'rul']),'small')+
-      button('Excluir','global-grade-delete',pairKey(id,file.name),'small danger'))).join('')??'';
-    const graduationFiles=exports?tableForItems('model-exports','Arquivos de graduação','',exports,'').replace('data-batch-scope="model-exports"',`data-batch-scope="model-exports" data-model="${encode(id)}"`):'';
+      button('Excluir','global-grade-delete',modelKey(file.name),'small danger'))).join('')??'';
+    const graduationFiles=exports?tableForItems('model-exports','Arquivos de graduação','',exports,'').replace('data-batch-scope="model-exports"',`data-batch-scope="model-exports" ${scopeData}`):'';
     const actions=record&&use?`<div class="inline-actions">${button('Trazer moldes novos para o projeto','model-sync',id,'small')}${button('Remover modelo do projeto','model-remove-local',state.models.find(m=>m.catalogId===id)?.id??'','small danger',!state.models.some(m=>m.catalogId===id))}</div>`:'';
-    modal(record?'Modelo cadastrado':'Criar modelo',nameField+moldes+graduationFiles+actions,'Salvar modelo',f=>{
+    modal(record?.name??'Criar modelo',nameField+moldes+graduationFiles+actions,'Salvar modelo',f=>{
       const name=requiredText(f.name,'o nome do modelo');
       requireUnique('models',name,id);
       const model={id,name,panels:record?.panels??[],exports:record?.exports??[]};
-      return saveCatalog(c=>CutCatalog.replace(c,'models',model),'models',()=>{
+      return saveCatalog(c=>CutCatalog.replace(c,'models',model),'models',(message,canNavigate)=>{
         if(use&&!state.models.some(m=>m.catalogId===id))attachModel(model);
-        modelModal(model,use);
-        return false;
+        if(canNavigate)modelModal(model,use,message);
       });
-    },true);
+    },true,{back:backToCatalog('models'),notice});
   }
 
-  function deleteGlobalPanels(id,ids){
+  function deleteGlobalPanels(id,ids,use=false){
     const model=currentCatalog().models.find(m=>m.id===id);
     if(!model)return;
     const keys=selectedKeys(ids),rows=selectedRecords(model.panels,keys);
     confirmRemoval('Excluir moldes',rows.map(p=>`${p.name} · ${p.size}`),'Os riscos já montados preservam os moldes usados.',()=>{
       const record={...model,panels:model.panels.filter(p=>!keys.has(p.id)).map(p=>keys.has(p.sourcePanel)?{...p,sourcePanel:undefined}:p)};
-      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{modelModal(record);return false;});
-    });
+      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',(message,canNavigate)=>{
+        if(canNavigate)modelModal(record,use,message);
+      },rows.length===1?'Molde excluído.':'Moldes excluídos.');
+    },backToModel(id,use));
   }
 
-  function deleteGlobalGrading(id,ids){
+  function deleteGlobalGrading(id,ids,use=false){
     const model=currentCatalog().models.find(m=>m.id===id);
     const keys=selectedKeys(ids);
     const selected=(model?.exports??[]).filter(file=>keys.has(file.name));
     confirmRemoval('Excluir arquivos de graduação',selected.map(file=>file.name),'Os moldes continuam no cadastro do modelo.',()=>{
       const record={...model,exports:model.exports.filter(file=>!keys.has(file.name))};
-      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{modelModal(record);return false;});
-    });
+      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',(message,canNavigate)=>{
+        if(canNavigate)modelModal(record,use,message);
+      },selected.length===1?'Arquivo de graduação excluído.':'Arquivos de graduação excluídos.');
+    },backToModel(id,use));
   }
 
   function recordPatternEdits(ids,artifact){
@@ -3325,26 +3353,34 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   function updateBatchSelection(checkbox){
     const group=checkbox.closest('[data-batch-scope]');
     if(!group)return;
-    const items=[...group.querySelectorAll('[data-batch-item]')];
-    if(!items.length)return;
+    const items=visibleBatchItems(group);
     if(checkbox.hasAttribute('data-batch-all'))for(const item of items)item.checked=checkbox.checked;
+    refreshBatchSelection(group,items);
+  }
+
+  const visibleBatchItems=group=>[...group.querySelectorAll('[data-batch-item]')].filter(item=>!item.closest('tr').hidden);
+
+  function refreshBatchSelection(group,items){
     const count=items.filter(item=>item.checked).length;
     for(const control of group.querySelectorAll('[data-batch-all]')){
+      control.disabled=!items.length;
       control.checked=count>0&&count===items.length;
       control.indeterminate=count>0&&count<items.length;
     }
-    group.querySelector('[data-action="batch-delete"]').disabled=!count;
-    group.querySelector('[data-batch-count]').textContent=count?`${count} selecionado(s)`:'';
+    const remove=group.querySelector('[data-action="batch-delete"]');
+    if(remove)remove.disabled=!count;
+    const status=group.querySelector('[data-batch-count]');
+    if(status)status.textContent=count?`${count} selecionado(s)`:'';
   }
 
   function deleteBatch(scope){
     const group=document.querySelector(`[data-batch-scope="${scope}"]`);
-    const ids=[...group?.querySelectorAll('[data-batch-item]:checked')??[]].map(item=>item.value);
+    const ids=group?visibleBatchItems(group).filter(item=>item.checked).map(item=>item.value):[];
     if(!ids.length)return;
     const handlers={
       projects:confirmProjectDeletion,panels:deletePanels,costs:removeCostLine,
-      'model-patterns':ids=>deleteGlobalPanels(group.dataset.model,ids),
-      'model-exports':ids=>deleteGlobalGrading(group.dataset.model,ids),
+      'model-patterns':ids=>deleteGlobalPanels(group.dataset.model,ids,group.dataset.use==='true'),
+      'model-exports':ids=>deleteGlobalGrading(group.dataset.model,ids,group.dataset.use==='true'),
       'grading-exports':deleteGradingExports,scenarios:deleteScenarios,risks:deleteRisks
     };
     if(scope.startsWith('catalog-'))return deleteCatalogItems(scope.slice(8),ids);
@@ -3354,8 +3390,28 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   const selectedKeys=keys=>new Set(Array.isArray(keys)?keys:[keys]);
   const selectedRecords=(rows,keys,keyOf=row=>row.id)=>rows.filter((row,index)=>keys.has(keyOf(row,index)));
 
-  function catalogList(tab='materials') {
+  const searchText=value=>CutCatalog.fold(value).normalize('NFD').replace(/\p{M}/gu,'');
+
+  function filterCatalog(search){
+    const tab=search.dataset.catalogSearch;
+    const group=search.closest('.dialog-body').querySelector('.register-section');
+    catalogQueries.set(tab,search.value);
+    const query=searchText(search.value);
+    const items=[...group.querySelectorAll('[data-batch-item]')];
+    for(const item of items){
+      const row=item.closest('tr');
+      row.hidden=!searchText(row.cells[1].textContent).includes(query);
+      if(row.hidden)item.checked=false;
+    }
+    const visible=visibleBatchItems(group);
+    group.querySelector('[data-catalog-empty]').hidden=visible.length!==0;
+    text('#catalog-count',query?`${visible.length} de ${items.length}`:`${items.length} ${items.length===1?'cadastro':'cadastros'}`);
+    refreshBatchSelection(group,visible);
+  }
+
+  function catalogList(tab=lastCatalogTab,notice) {
     if(!catalogTabs.some(([id])=>id===tab))tab='materials';
+    lastCatalogTab=tab;
     const tabs=catalogTabs.map(([id,label])=>`<button type="button" class="button small ${id===tab?'selected':''}" data-action="catalog-list" data-value="${id}" aria-pressed="${id===tab}">${label}</button>`).join('');
 
 
@@ -3365,7 +3421,10 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       const price=item.price==null?'Preço a preencher':money(item.price);
       const details={
         materials:()=>`${figure(item.width/10,'cm')} · ${item.type==='tube'?'Tubular':'Aberto'} · ${price}${item.price==null?'':' / '+item.priceUnit}`,
-        models:()=>`${item.panels?.length??0} molde(s)`,
+        models:()=>{
+          const patterns=item.panels??[], sizes=new Set(patterns.map(panel=>panel.size)).size;
+          return patterns.length?`${patterns.length} ${patterns.length===1?'molde':'moldes'} · ${sizes} ${sizes===1?'tamanho':'tamanhos'}`:'Sem moldes';
+        },
         spreads:()=>`${item.table==null?'Mesa sem limite':figure(item.table/1000,'m')} · ${item.layers} camada(s)`,
         rolls:()=>currentCatalog().materials.find(row=>row.id===item.fabricId)?.name??'Tecido removido',
         costs:()=>`${new Map(costBases).get(item.basis)||'Por peça'} · ${price}`
@@ -3374,8 +3433,12 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       const key=pairKey(tab,item.id);
       return registerRow(item.id,item.name,detail,button('Editar','catalog-edit',key,'small')+button('Excluir do catálogo','catalog-delete',key,'small danger'));
     }).join('');
-    const title=new Map(catalogTabs).get(tab), singular={materials:'Tecido',models:'Modelo',spreads:'Enfesto',rolls:'Rolo'}[tab]??new Map(costKinds).get(tab);
-    modal('Cadastros',`<div class="inline-actions register-tabs">${tabs}</div><p class="secondary">Disponível para todos os seus projetos.</p>${tableForItems('catalog-'+tab,title,button('+ '+singular,'catalog-new',tab,'small main'),rows,'Nenhum item cadastrado.')}`,'',null,true);
+    const title=new Map(catalogTabs).get(tab), singular=catalogLabels.get(tab);
+    const empty=rows?`<tr data-catalog-empty hidden><td colspan="4" class="empty">Nenhum cadastro com esse nome.</td></tr>`:'';
+    const search=rows?`<div class="catalog-search"><label class="field"><span>Buscar por nome</span><input type="search" value="${encode(catalogQueries.get(tab)??'')}" data-catalog-search="${tab}"></label><span class="secondary" id="catalog-count" role="status"></span></div>`:'';
+    modal('Cadastros',`<div class="inline-actions register-tabs">${tabs}</div>${search}${tableForItems('catalog-'+tab,title,button('+ '+singular,'catalog-new',tab,'small main'),rows+empty,'Nenhum item cadastrado.')}`,'',null,true,{notice});
+    if(rows)filterCatalog($('[data-catalog-search]'));
+    if(!notice)$('[data-action="catalog-list"][aria-pressed="true"]').focus();
   }
 
   function requireUnique(group,name,id,type){
@@ -3388,17 +3451,18 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     if(tab==='spreads')return editSpread(current);
     if(tab==='rolls')return editRoll(current,true);
     const item=current||{id:C.id('catalogo-custo'),type:tab,name:'',basis:tab==='extra'?'lot':'unit',amount:1,unit:'un.',pack:1,price:null};
-    modal(current?'Editar item do catálogo':'Cadastrar item reutilizável',`<div class="field-grid three">
+    const kind=catalogLabels.get(tab).toLocaleLowerCase('pt-BR');
+    modal(current?`Editar ${kind}`:`Cadastrar ${kind}`,`<div class="field-grid three">
       ${modalField('Nome','name',item.name,{required:true,max:100})}${modalField('Tipo','type',item.type,{choices:costKinds})}${modalField('Cobrança','basis',item.basis,{choices:costBases})}
       ${modalField('Quantidade usada','amount',item.amount,{num:true})}${modalField('Unidade','unit',item.unit,{max:20})}${modalField('Quantidade na compra','pack',item.pack,{num:true})}${modalField('Preço de compra (R$)','price',item.price,{num:true})}
       </div>`,'Salvar cadastro',f=>{
       const record={id:item.id,name:requiredText(f.name,'o nome'),type:f.type,basis:f.basis,amount:checked(f.amount,'a quantidade usada'),
         unit:f.unit.trim(),pack:checked(f.pack,'a quantidade na compra',.001),price:checked(f.price,'o preço',0,true),catalogUpdated:Date.now()};
       requireUnique('costs',record.name,record.id,record.type);
-      return saveCatalog(catalog=>CutCatalog.replace(catalog,'costs',record),record.type,use?()=>{
-        addCost(record);dialog.close();return false;
+      return saveCatalog(catalog=>CutCatalog.replace(catalog,'costs',record),record.type,use?(_,canNavigate)=>{
+        addCost(record);if(canNavigate)dialog.close();
       }:null);
-    });
+    },false,{back:backToCatalog(tab)});
   }
 
   function deleteCatalogItem(key){
@@ -3410,14 +3474,14 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const collection=catalogCollection(tab);
     const items=selectedRecords(currentCatalog()[collection].filter(item=>collection!=='costs'||item.type===tab),selectedKeys(ids));
     confirmRemoval('Excluir do catálogo',items.map(item=>item.name),'Os itens selecionados saem do catálogo. As cópias já usadas nos projetos são preservadas.',
-      ()=>saveCatalog(catalog=>CutCatalog.remove(catalog,collection,items.map(item=>item.id)),tab));
+      ()=>saveCatalog(catalog=>CutCatalog.remove(catalog,collection,items.map(item=>item.id)),tab,null,items.length===1?'Cadastro excluído.':'Cadastros excluídos.'),backToCatalog(tab));
   }
 
-  function confirmRemoval(title,name,description,remove){
+  function confirmRemoval(title,name,description,remove,back){
     const names=Array.isArray(name)?name:[name];
     if(!names.length)return;
     const list=names.length>1?`<p>Confirme os ${names.length} itens selecionados.</p><ul class="batch-preview">${names.map(item=>`<li>${encode(item)}</li>`).join('')}</ul>`:`<p>${encode(title)} <strong>${encode(names[0])}</strong>?</p>`;
-    modal(title,list+`<p class="secondary">${encode(description)}</p>`,names.length>1?`Excluir ${names.length} itens`:title,remove);
+    modal(title,list+`<p class="secondary">${encode(description)}</p>`,names.length>1?`Excluir ${names.length} itens`:title,remove,false,{back});
     $('#dialog-form button[type=submit]').classList.add('delete-confirm');
   }
 
@@ -3461,21 +3525,30 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     });
   }
 
-  function modal(title, body, submit = '', handler = null, wide = false) {
+  const backToCatalog=tab=>({label:'Voltar para cadastros',open:()=>catalogList(tab)});
+
+  function modal(title, body, submit = '', handler = null, wide = false, {back,notice}={}) {
     hideHelp();
     dialogHandler=handler;
+    dialogBack=back?.open??null;
     dialog.classList.toggle('wide',wide);
-    html('#dialog-inner',`<div class="dialog-head"><h2>${encode(title)}</h2>${icon('Fechar','×','close-modal')}</div><div class="dialog-body">${body}<div id="dialog-error" class="negative secondary" role="alert"></div></div>${submit?`<div class="dialog-foot">${button('Cancelar','close-modal')}<button class="button main" type="submit">${encode(submit)}</button></div>`:''}`);
+    const navigation=back?button(back.label,'dialog-back'):submit?button('Cancelar','close-modal'):'';
+    const status=notice?`<div class="dialog-notice" role="status" tabindex="-1">${encode(notice)}</div>`:'';
+    const primary=submit?`<button class="button main" type="submit">${encode(submit)}</button>`:'';
+    html('#dialog-inner',`<div class="dialog-head"><h2 id="dialog-title" tabindex="-1">${encode(title)}</h2>${icon('Fechar','×','close-modal')}</div><div class="dialog-body">${status}${body}<div id="dialog-error" class="negative secondary" role="alert"></div></div>${(navigation||primary)?`<div class="dialog-foot">${navigation}${primary}</div>`:''}`);
     if(!dialog.open)dialog.showModal();
+    if(notice||back)$(notice?'.dialog-notice':'.dialog-head h2').focus();
   }
 
   $('#dialog-form').addEventListener('submit',async event=>{
     event.preventDefault();
     if(!dialogHandler)return;
+    const error=$('#dialog-error');
     try {
+      error.textContent='';
       const stay=await dialogHandler(Object.fromEntries(new FormData(event.currentTarget)));
       if(stay!==false)dialog.close();
-    } catch(err){ const el=$('#dialog-error'); if(el)el.textContent=err.message; }
+    } catch(err){if(error.isConnected)error.textContent=err.message;}
   });
 
   const modalField=(label,key,value,opts={})=>field(label,key,value,{...opts,name:true});
@@ -3497,14 +3570,13 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if(width<=left+right||width>20000)throw Error('As margens devem deixar uma largura útil positiva e a largura máxima é 2.000 cm.');
       Object.assign(m,{name:requiredText(f.name,'o nome do tecido'),type:f.type,width,left,right,gap:checked(f.gap,'a folga',0,true)??0,gsm:checked(f.gsm,'a gramatura',0.001,true),yieldMeasured:checked(f.yieldMeasured,'o rendimento medido',0.001,true),yieldSupplier:checked(f.yieldSupplier,'o rendimento do fornecedor',0.001,true),price:checked(f.price,'o preço',0,true),priceUnit:f.priceUnit,grainPolicy:f.grainPolicy,grainDirection:f.grainDirection,catalogUpdated:Date.now()});
       requireUnique('materials',m.name,m.id);
-      return saveCatalog(catalog=>CutCatalog.replace(catalog,'materials',m),'materials',inCatalog?null:()=>{
+      return saveCatalog(catalog=>CutCatalog.replace(catalog,'materials',m),'materials',inCatalog?null:(_,canNavigate)=>{
         const local=current??useFabric(m.id);
         Object.assign(local,m,{id:local.id,catalogId:m.id});
         activateFabric(local);
-        dialog.close();
-        return false;
+        if(canNavigate)dialog.close();
       });
-    });
+    },false,{back:backToCatalog('materials')});
   }
 
 
@@ -3530,14 +3602,14 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if(currentCatalog().rolls.some(row=>row.id!==r.id&&row.fabricId===fabric.id&&CutCatalog.fold(row.name)===CutCatalog.fold(name)))throw Error('Já existe um rolo com este nome para o tecido.');
       const record={id:r.id,name,fabricId:fabric.id,width:width==null?null:width*10,price,priceUnit:price==null?'':f.priceUnit,
         yieldMeasured:checked(f.yieldMeasured,'o rendimento',0.001,true),reserve:checked(f.reserve,'a margem adicional')};
-      return saveCatalog(c=>CutCatalog.replace(c,'rolls',record),'rolls',inCatalog?null:()=>{
+      return saveCatalog(c=>CutCatalog.replace(c,'rolls',record),'rolls',inCatalog?null:(_,canNavigate)=>{
         const material=useFabric(fabric.id);
         const local=state.rolls.find(row=>row.catalogId===record.id&&row.material===material.id);
         Object.assign(local,rollSnapshot(record,material.id),{id:current?.material===material.id?current.id:local.id});
         if(current&&current!==local&&current.id===local.id)state.rolls=state.rolls.filter(row=>row!==current);
-        materialId=material.id;rollId=local.id;changed();dialog.close();return false;
+        materialId=material.id;rollId=local.id;changed();if(canNavigate)dialog.close();
       });
-    });
+    },false,{back:backToCatalog('rolls')});
   }
 
   function editRisk(current) {
@@ -3586,7 +3658,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if(maxLayers>10000||layers>maxLayers||table!=null&&start+end>=table)throw Error('Revise as camadas e o comprimento útil da mesa.');
       requireUnique('spreads',name,id);
       return saveCatalog(c=>CutCatalog.replace(c,'spreads',{id,name,table,maxLayers,layers,start,end}),'spreads');
-    });
+    },false,{back:backToCatalog('spreads')});
     const form=$('#dialog-form');
     const refresh=()=>{form.elements.namedItem('length').disabled=form.elements.limitMode.value==='free';};
     form.elements.limitMode.onchange=refresh;refresh();
@@ -3638,7 +3710,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return valid?[start,end]:null;
   }
 
-  function panelModal(panel = null, duplicate = false, catalogModel = null) {
+  function panelModal(panel = null, duplicate = false, catalogModel = null, use=false) {
     if(!catalogModel&&!state.models.length)return pickModel();
     const modelChoices=catalogModel?[[catalogModel.id,catalogModel.name]]:modelOptions();
     const fabricChoices=(catalogModel?currentCatalog().materials:state.materials).map(m=>[m.id,m.name]);
@@ -3661,7 +3733,9 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if(catalogModel){
         const {model:localModel,material,...fields}=updated;
         const record={...catalogModel,panels:[...catalogModel.panels.filter(p=>p.id!==updated.id),{...fields,fabricId:material}]};
-        return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{modelModal(record);return false;});
+        return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',(message,canNavigate)=>{
+          if(canNavigate)modelModal(record,use,message);
+        },'Molde salvo.');
       }
       if(!state.grade.some(row=>C.keyOf(row)===C.keyOf(updated)))state.grade.push({size,qty:1,model:f.model});
       if(!panel||duplicate||C.modelOf(panel)!==f.model)delete updated.templateId;
@@ -3672,7 +3746,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
         exportPanelDialog(updated.id);
         return false;
       }
-    },true);
+    },true,{back:catalogModel?backToModel(catalogModel.id,use):undefined});
     const form=$('#dialog-form');
     let drawing=false,vertices=[], marking=null;
     const refresh=()=>{
@@ -3740,7 +3814,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       });
   }
 
-  function exportPanelDialog(id,record){
+  function exportPanelDialog(id,record,use=false){
     const panels=record?record.panels.map(p=>({...p,model:record.id,material:p.fabricId})):state.panels;
     const panel=panels.find(p=>p.id===id);
     if(!panel)return;
@@ -3752,7 +3826,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       files.base=files.rul=report.pair;
       grade=`<div class="foldout export-grade"><h3>Graduação</h3><p class="secondary">Base ${encode(report.base)} · Tamanhos ${encode(report.order.join(', '))}. Guarde o DXF-base e o RUL juntos, com o mesmo nome.</p><div class="inline-actions"><button type="button" class="button" data-panel-download="base">Baixar DXF-base</button><button type="button" class="button" data-panel-download="rul">Baixar RUL</button></div></div>`;
     }else grade='<p class="secondary">O RUL ficará disponível quando este molde tiver regras de graduação válidas.</p>';
-    modal('Exportar molde',`<p><strong>${encode(model)} · ${encode(panel.name)} · ${encode(panel.size)}</strong></p><div class="inline-actions"><button type="button" class="button main" data-panel-download="dxf">Baixar DXF do tamanho ${encode(panel.size)}</button>${record?button('Voltar ao modelo','catalog-edit',pairKey('models',record.id),'small'):button('Biblioteca de moldes','panels','','small')}</div>${grade}`);
+    modal('Exportar molde',`<p><strong>${encode(model)} · ${encode(panel.name)} · ${encode(panel.size)}</strong></p><div class="inline-actions"><button type="button" class="button main" data-panel-download="dxf">Baixar DXF do tamanho ${encode(panel.size)}</button>${record?'':button('Biblioteca de moldes','panels','','small')}</div>${grade}`,'',null,false,{back:record?backToModel(record.id,use):undefined});
     for(const control of dialog.querySelectorAll('[data-panel-download]'))control.onclick=()=>{
       const key=control.dataset.panelDownload, format=key==='rul'?'rul':'dxf', file=files[key];
       const url=URL.createObjectURL(new Blob([file[format]],{type:'text/plain;charset=utf-8'}));
@@ -3941,8 +4015,10 @@ self.onmessage = ({data}) => {
   }
 
   let importing=null, importTarget=null;
-  function startImport(id,use){
-    importTarget={id,use};
+  const importBack=destination=>destination.fromModel?backToModel(destination.id,destination.use):{label:'Voltar à seleção de modelo',open:()=>pickModel(true)};
+
+  function startImport(id,use,fromModel=false){
+    importTarget={id,use,fromModel};
     const picker=$('#files');
     picker.value='';picker.click();
   }
@@ -3955,19 +4031,22 @@ self.onmessage = ({data}) => {
     const entries=[...files];
     if(entries.some(file=>file.size>15*1024*1024)||entries.length>24){toast('Selecione até 24 arquivos de no máximo 15 MB cada.');return;}
     const origin=state.projectId;
-    modal('Ler moldes','<p class="wait-message">Preparando os arquivos selecionados…</p>');
+    const back=importBack(destination);
+    modal('Ler moldes','<p class="wait-message">Preparando os arquivos selecionados…</p>','',null,false,{back});
+    const loading=$('.dialog-body');
+    const isLoading=()=>dialog.open&&loading.isConnected&&origin===state?.projectId;
     try {
       const batch=await Promise.all(entries.map(async file=>({name:file.name,text:await file.text()})));
-      if(!dialog.open||origin!==state.projectId)return;
+      if(!isLoading())return;
       const rules=batch.filter(file=>/\.rul$/i.test(file.name)), raw=batch.filter(file=>!/\.rul$/i.test(file.name));
       if(!raw.length)throw Error('Selecione também o arquivo DXF associado ao RUL.');
       const stem=name=>name.replace(/\.[^.]+$/,'').toLowerCase();
       const dxfs=raw.filter(file=>/\.(?:dxf|aama)$/i.test(file.name));
       importing={project:state.projectId,destination,model,rules,groups:raw.map(file=>({file,rul:/\.(?:dxf|aama)$/i.test(file.name)?rules.findIndex(r=>stem(r.name)===stem(file.name)):-1}))};
       if(dxfs.length===1&&rules.length===1)importing.groups.find(g=>g.file===dxfs[0]).rul=0;
-      for(const group of importing.groups){if(!importing||!dialog.open||origin!==state.projectId)return;await readGroup(group);}
-      if(dialog.open)renderImport();
-    } catch(err){ if(dialog.open)modal('Importar moldes',`<p class="negative">${encode(err.message)}</p>`); }
+      for(const group of importing.groups){if(!isLoading())return;await readGroup(group);}
+      if(isLoading())renderImport();
+    } catch(err){if(isLoading())modal('Importar moldes',`<p class="negative">${encode(err.message)}</p>`,'',null,false,{back});}
   }
 
   function parseInWorker(text, name, rule) {
@@ -4055,19 +4134,22 @@ self.onmessage = ({data}) => {
       const notes=[...skipped,...importing.groups.flatMap(group=>(group.result?.warnings||[]).map(note=>`${group.file.name}: ${note}`))];
       const panels=[...templates,...accepted].map(({model:local,material,...fields})=>({...fields,fabricId:material||''}));
       const record={...model,panels};
-      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{
+      const summary=[accepted.length?accepted.length+' incluído(s)':'',updated.length?updated.length+' atualizado(s)':'',skipped.length?skipped.length+' pendente(s)':''].filter(Boolean).join(' · ');
+      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',(message,canNavigate)=>{
         importing=null;
         if(destination.use){
           state.importNotes=notes;
           const local=attachModel(record,true,new Set(updated.map(entry=>entry.original.id)));
-          dialog.close();
-          if(f.afterGrade){graduation.open(local?.id);return false;}
-        }else modelModal(record);
-        toast(`${accepted.length} molde(s) incluído(s)${updated.length?` · ${updated.length} atualizado(s)`:''}${skipped.length?` · ${skipped.length} pendente(s)`:''}.`);
-        return false;
-      });
+          if(!canNavigate)return;
+          if(f.afterGrade){graduation.open(local?.id);return;}
+        }
+        if(canNavigate){
+          if(destination.fromModel)modelModal(record,destination.use,message);
+          else dialog.close();
+        }
+      },`Moldes salvos. ${summary}.`);
 
-    },true);
+    },true,{back:importBack(destination)});
   }
 
   function compare() {
@@ -4117,7 +4199,12 @@ self.onmessage = ({data}) => {
     const key=el.dataset.bind;
     if(!key)return;
     if(key.startsWith('import.rul.')){
-      const group=importing.groups[Number(key.split('.').at(-1))];group.rul=Number(el.value);modal('Ler moldes','<p class="wait-message">Conferindo o arquivo de graduação…</p>');readGroup(group).then(()=>{if(dialog.open)renderImport();});return;
+      const request=importing;
+      const group=request.groups[Number(key.split('.').at(-1))];
+      group.rul=Number(el.value);
+      modal('Ler moldes','<p class="wait-message">Conferindo o arquivo de graduação…</p>','',null,false,{back:importBack(request.destination)});
+      readGroup(group).then(()=>{if(dialog.open&&importing===request)renderImport();});
+      return;
     }
     try {
       const [kind, sub, prop]=key.split('.');
@@ -4201,14 +4288,14 @@ self.onmessage = ({data}) => {
       if(record)modelModal(record,true);
       else toast('O cadastro deste modelo não está disponível. Os moldes da simulação foram preservados.');
     },
-    'model-import':id=>startImport(id,false),'model-import-use':id=>startImport(id,true),
+    'model-import':id=>startImport(id,false,true),'model-import-use':id=>startImport(id,true,true),
     'model-sync':id=>{
       const model=currentCatalog().models.find(row=>row.id===id);
       if(model){attachModel(model,true);dialog.close();}
     },
     'model-remove-local':deleteModel,
-    'global-panel-delete':key=>{const [id,panel]=JSON.parse(key);deleteGlobalPanels(id,[panel]);},
-    'global-grade-delete':key=>{const [id,entry]=JSON.parse(key);deleteGlobalGrading(id,[entry]);},
+    'global-panel-delete':key=>{const [id,panel,use]=JSON.parse(key);deleteGlobalPanels(id,[panel],use);},
+    'global-grade-delete':key=>{const [id,entry,use]=JSON.parse(key);deleteGlobalGrading(id,[entry],use);},
     'global-grade-download':key=>{
       const [id,name,format]=JSON.parse(key),record=currentCatalog().models.find(m=>m.id===id);
       const file=record?.exports?.find(entry=>entry.name===name);
@@ -4218,8 +4305,8 @@ self.onmessage = ({data}) => {
       link.href=url;link.download=`${name}.${format}`;link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     },
-    'global-panel-edit':key=>{const [id,panel]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)panelModal(record.panels.find(p=>p.id===panel),false,record);},
-    'global-panel-export':key=>{const [id,panel]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)exportPanelDialog(panel,record);},
+    'global-panel-edit':key=>{const [id,panel,use]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)panelModal(record.panels.find(p=>p.id===panel),false,record,use);},
+    'global-panel-export':key=>{const [id,panel,use]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)exportPanelDialog(panel,record,use);},
     'spread-save':()=>editSpread(null,true),
     limits:editLimits,
     'risk-edit':()=>editRisk(risk()),'risk-new':()=>editRisk(null),
@@ -4282,6 +4369,7 @@ self.onmessage = ({data}) => {
     'cost-new':type=>catalogItemEditor(type,null,true),
 
     'cost-remove':removeCostLine,
+    'dialog-back':()=>{importing=null;dialogBack?.();},
     'close-modal':()=>{dialog.close();importing=null;}
   };
 
@@ -4302,6 +4390,9 @@ self.onmessage = ({data}) => {
   document.addEventListener('change',event=>{
     if(event.target.matches('[data-batch-all],[data-batch-item]'))updateBatchSelection(event.target);
     else changeValue(event.target);
+  });
+  document.addEventListener('input',event=>{
+    if(event.target.matches('[data-catalog-search]'))filterCatalog(event.target);
   });
   $('#files').addEventListener('change',event=>{const target=importTarget;importTarget=null;openFiles(event.target.files,target);});
   $('#data-file-input').addEventListener('change',async event=>{
