@@ -47,6 +47,78 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 .catalog-search { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin: 0 0 .8rem; }
 .catalog-search .field { flex: 1 1 13rem; max-width: 24rem; }
 .catalog-search .secondary { margin-bottom: .36rem; }
+.skip-link { position: fixed; z-index: 20; top: .5rem; left: .5rem; transform: translateY(-160%); padding: .55rem .85rem; border-radius: 7px; background: var(--paper); color: var(--ink); }
+.skip-link:focus { transform: none; }
+.masthead { gap: clamp(.75rem, 2vw, 1.7rem); padding-block: .55rem; }
+.masthead nav { gap: clamp(.75rem, 1.4vw, 1.25rem); }
+.masthead nav a { padding-block: .35rem; }
+.mast-actions { gap: .55rem; }
+.masthead .account-menu { position: relative; }
+.account-menu summary { cursor: pointer; min-height: 36px; padding: .45rem .6rem; border: 1px solid #52696a; border-radius: 7px; font-size: .85rem; font-weight: 650; }
+.account-menu summary:focus-visible { outline: 3px solid #80bcb0; outline-offset: 2px; }
+.account-actions { position: absolute; top: calc(100% + .4rem); right: 0; display: grid; min-width: 118px; gap: .35rem; padding: .45rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+.account-actions .button { justify-content: flex-start; }
+.project-meta { display: flex; align-items: center; gap: .4rem .75rem; flex-wrap: wrap; margin-top: .55rem; }
+main { scroll-margin-top: 80px; }
+.project-name { display: inline-flex; align-items: center; gap: .45rem; margin: 0; min-width: 0; }
+#project-name { overflow-wrap: anywhere; }
+#save-state { font-size: .76rem; padding: .18rem .52rem; background: var(--soft); color: var(--green-dark); border-radius: 20px; }
+#save-state:empty { display: none; }
+#save-state.save-warning { background: #f8edda; color: #754716; }
+.section-caption { margin-top: .55rem; font-size: .8rem; }
+.section-empty { padding: .75rem .85rem; border: 1px dashed #bccfc6; border-radius: 8px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.section-empty .button { margin-top: .55rem; }
+.setup-grid { align-items: start; }
+.material-specs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .5rem; margin: .78rem 0 0; }
+.material-specs div { min-width: 0; padding: .58rem .63rem; background: #f3f7f4; border-radius: 7px; }
+.material-specs dt { font-size: .76rem; color: var(--muted); }
+.material-specs dd { margin: .2rem 0 0; font-size: .87rem; font-weight: 680; overflow-wrap: anywhere; }
+.work-head { flex-wrap: wrap; }
+.work-head .section-actions { justify-content: flex-start; }
+.scenario-strip { justify-content: space-between; align-items: center; }
+.scenario-tabs,.scenario-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.scenario-tab { max-width: 16rem; text-overflow: ellipsis; overflow: hidden; }
+.next-step { font-weight: 650; color: var(--green-dark); }
+.metric span { white-space: normal; }
+.plot-toolbar:empty,.plot-footer:empty { display: none; }
+.plot-scroller.plot-empty { height: 150px; }
+.bench-grid:has(.plot-empty) { min-height: 150px; }
+.tray-name { display: block; max-width: 100%; }
+.tray-item .secondary.negative { color: var(--red); white-space: normal; }
+.composition-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: .65rem; flex-wrap: wrap; }
+.composition-group { min-width: 0; }
+.composition-group legend { max-width: 100%; overflow-wrap: anywhere; }
+.composition-sizes { display: grid; grid-template-columns: repeat(auto-fit,minmax(13rem,1fr)); gap: .65rem; }
+.composition-size { display: grid; gap: .3rem; align-content: start; background: #f6f9f7; padding: .62rem; border-radius: 7px; }
+.composition-size .field { display: grid; grid-template-columns: minmax(0,1fr) 4.6rem; align-items: center; gap: .5rem; font-weight: 750; overflow-wrap: anywhere; }
+.composition-size input[inputmode="decimal"] { text-align: center; }
+.composition-fabric { display: flex; align-items: flex-start; gap: .35rem; color: #754716; font-size: .79rem; line-height: 1.4; }
+.composition-fabric input { margin: .13rem 0 0; accent-color: var(--green); }
+.cost-layout .sheet td:first-of-type + td { min-width: 8.5rem; }
+@media(max-width: 1060px) {
+  .masthead { flex-wrap: wrap; gap: .32rem .8rem; }
+  .masthead nav { order: 3; display: flex; width: 100%; overflow: auto; }
+  main,section { scroll-margin-top: 108px; }
+  .material-specs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 600px) {
+  .mast-actions { gap: .32rem; }
+  .mast-actions button,.masthead .account-menu summary { font-size: .77rem; padding: .35rem .45rem; }
+  .brand { font-size: .93rem; gap: .35rem; }
+  .masthead .brand>span:last-child { display: inline; }
+  .brand-mark { width: 24px; height: 24px; font-size: .95rem; }
+  .masthead nav { gap: .86rem; }
+  .masthead nav a { font-size: .81rem; }
+  .composition-sizes { grid-template-columns: repeat(auto-fit,minmax(min(100%,10.5rem),1fr)); }
+  .section-head h2 { white-space: normal; }
+  #cost-totals { grid-row: 1; }
+}
+@media(max-width: 440px) {
+  .mast-actions { width: 100%; margin-left: 0; }
+  .mast-actions .account-menu { margin-left: auto; }
+  .hero { flex-wrap: wrap; }
+  main,section { scroll-margin-top: 126px; }
+}
 </style>
 </head>
 <body>
@@ -63,14 +135,18 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     </div>
   </section>
   <div id="workspace" hidden>
+  <a class="skip-link" href="#projeto">Ir para o projeto</a>
   <header class="masthead">
     <a class="brand" href="#projeto"><span class="brand-mark" aria-hidden="true">▦</span><span>Plano Molde</span></a>
-    <nav aria-label="Seções"><a href="#tecidos">Tecido e rolo</a><a href="#mesa">Mesa de corte</a><a href="#custos">Custos</a></nav>
-    <div class="mast-actions"><span id="save-state" role="status"></span><button class="head-secondary" data-action="backup">Backup</button><button class="head-secondary" data-action="project-list">Projetos</button><button class="head-secondary" data-action="catalog-list">Cadastros</button><button class="head-primary" data-action="save">Salvar projeto</button><button class="head-secondary" data-action="sign-out">Sair</button></div>
+    <nav aria-label="Seções do projeto"><a href="#tecidos">Tecido e enfesto</a><a href="#mesa">Mesa de corte</a><a href="#results">Resumo</a><a href="#custos">Custos</a></nav>
+    <div class="mast-actions">
+      <button class="head-secondary" data-action="project-list">Projetos</button><button class="head-secondary" data-action="catalog-list">Cadastros</button><button class="head-primary" data-action="save">Salvar</button>
+      <details class="account-menu"><summary>Conta</summary><div class="account-actions"><button class="button small" data-action="backup">Backup</button><button class="button small" data-action="sign-out">Sair</button></div></details>
+    </div>
   </header>
-  <main id="projeto">
+  <main id="projeto" tabindex="-1">
     <div class="hero">
-      <div><div class="hero-top"><span id="project-kind"></span></div><h1>Simulação de corte e custos</h1><button class="project-name" data-action="project-edit" id="project-name" title="Editar nome do projeto"></button></div>
+      <div><h1>Simulação de corte e custos</h1><div class="project-meta"><button class="project-name" data-action="project-edit" title="Editar nome do projeto"><span id="project-name"></span><span aria-hidden="true">✎</span></button><span id="save-state" role="status"></span></div></div>
       <div class="hero-actions"><button class="button" data-action="new-project">Novo projeto</button></div>
     </div>
     <section id="tecidos" class="setup-grid" aria-label="Tecido e configuração da mesa">
@@ -78,12 +154,12 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       <section class="card" id="settings-card" aria-label="Configuração da mesa de corte"></section>
     </section>
     <section id="mesa" class="card workbench" aria-label="Mesa de corte">
-      <div class="work-head"><div><h2>Mesa de corte</h2><div id="risk-description" class="secondary"></div></div><div class="section-actions"><button class="button" data-action="model-new">+ Modelo</button><button class="button" data-action="import">Importar moldes</button><button class="button" data-action="grade-editor" id="grade-editor">Graduar tamanhos</button><button class="button" data-action="print-risk" id="print-risk-button">Imprimir risco</button><button class="button main" data-action="optimize" id="optimize"><span aria-hidden="true">✦</span> Otimizar encaixe</button></div></div>
+      <div class="work-head"><div><h2>Mesa de corte</h2><div id="risk-description" class="secondary"></div></div><div class="section-actions"><button class="button" data-action="model-new">Adicionar modelo</button><button class="button" data-action="import">Importar moldes</button><button class="button" data-action="grade-editor" id="grade-editor">Graduar tamanhos</button><button class="button" data-action="print-risk" id="print-risk-button">Imprimir risco</button><button class="button main" data-action="compose" id="compose-risk">Compor risco</button><button class="button" data-action="optimize" id="optimize">Otimizar encaixe</button></div></div>
       <div id="scenario-strip" class="scenario-strip"></div>
       <div id="work-metrics" class="metrics"></div>
       <div id="plan-feedback" class="plan-feedback" aria-live="polite"></div>
       <div class="bench-grid">
-        <div class="plot-column"><div class="plot-toolbar" id="plot-toolbar"></div><div id="plot-scroller" tabindex="0" class="plot-scroller"><svg id="plot" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Moldes sobre a mesa de corte"></svg></div><div id="plot-footer" class="plot-footer"></div></div>
+        <div class="plot-column"><div class="plot-toolbar" id="plot-toolbar"></div><div id="plot-scroller" tabindex="0" class="plot-scroller" aria-label="Mesa de corte"><svg id="plot" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Moldes sobre a mesa de corte"></svg></div><div id="plot-footer" class="plot-footer"></div></div>
         <aside id="panel-tray" class="panel-tray" aria-label="Moldes do risco"></aside>
       </div>
     </section>
@@ -270,6 +346,8 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return '';
   }
 
+  const panelFitsRisk = (panel, risk) => panel.material === risk.material || risk.panelOverrides?.includes(panel.id) === true;
+
   function assess(state, risk) {
     const cfg = config(state, risk), errors = new Map(), shapes = new Map();
     const panels = new Map(state.panels.map(p => [p.id, p]));
@@ -279,7 +357,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if (item.x == null) continue;
       const panel = panels.get(item.panel);
       if (!panel) { errors.set(item.id, 'Molde removido'); continue; }
-      if (panel.material !== risk.material) { errors.set(item.id, 'Tecido diferente do risco'); continue; }
+      if (!panelFitsRisk(panel, risk)) { errors.set(item.id, 'Tecido diferente do risco'); continue; }
       const g = shape(item, panel), message = boundsError(g, item, panel, cfg);
       shapes.set(item.id, g);
       if (message) errors.set(item.id, message);
@@ -481,7 +559,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   function instances(state, risk, quantities, model = null) {
     const cfg = config(state, risk), result = [];
     if (!cfg) return result;
-    for (const panel of state.panels.filter(p => p.material === risk.material && (!model || modelOf(p) === model))) {
+    for (const panel of state.panels.filter(p => panelFitsRisk(p, risk) && (!model || modelOf(p) === model))) {
       const goal = (quantities[keyOf(panel)] ?? (modelOf(panel) === BASE_MODEL ? quantities[panel.size] : 0) ?? 0) * panel.qty;
       if (!goal) continue;
       const doubles = cfg.tubular && panel.fold === 'none';
@@ -2648,7 +2726,11 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),4100);
   }
 
-  function savedIndicator(value) { text('#save-state',value); }
+  function savedIndicator(value) {
+    const status=$('#save-state');
+    status.textContent=value;
+    status.classList.toggle('save-warning',value.includes('pendente')||value.includes('outra aba'));
+  }
   async function getDb() {
     if (database) return database;
     if (!globalThis.indexedDB) throw Error('IndexedDB indisponível.');
@@ -2713,22 +2795,32 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return local;
   }
 
-  function assignUnbound(material){
-    if(!material)return;
-    for(const panel of state.panels)if(!panel.material)panel.material=material.id;
+  function setRiskFabric(target,material){
+    target.material=material?.id??'';
+    target.roll='';
+    target.items=[];
+    delete target.composition;
+    delete target.panelOverrides;
   }
 
   function activateFabric(material){
     const target=risk();
-    if(target&&!target.items.length&&target.material!==(material?.id??'')){
-      target.material=material?.id??'';
-      target.roll='';
-      delete target.composition;
-    }
-    assignUnbound(material);
+    if(target&&!target.items.length&&target.material!==(material?.id??''))setRiskFabric(target,material);
     materialId=material?.id??'';
     rollId=target?.material===materialId?target.roll:'';
     changed();
+  }
+
+  function changeRiskFabric(value){
+    const target=risk();
+    if(!target||target.material===value)return;
+    const apply=()=>{
+      setRiskFabric(target,selectFabric(value));
+      chooseRisk(target.id);changed();
+    };
+    if(!target.items.length){apply();return;}
+    renderSettings();
+    modal('Trocar tecido do risco','<p>A troca limpa a composição e as posições deste risco. Você poderá compor novamente com o tecido escolhido.</p>','Trocar tecido',apply);
   }
 
   function savedStatus(){
@@ -2973,8 +3065,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 
   function render() {
     hideHelp();
-    text('#project-kind','Projeto de simulação');
-    text('#project-name',`${state.name} · Editar nome`);
+    text('#project-name',state.name);
     $('#grade-editor').disabled=!state.panels.length;
     const analysis=last();
     renderMaterial(); renderSettings(); renderHeader(analysis); renderPlot(); renderTray(); renderResults(analysis); renderCosts(analysis);
@@ -2986,20 +3077,26 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const m=mat(),r=roll();
     if(m&&$('#material-width-summary')){
       const info=C.rollInfo(m,r,{simulation:true});
-      text('#material-width-summary',`Largura útil ${figure(((r?.width??m.width)-m.left-m.right)/10,'cm')}`);
-      text('#material-yield-summary',info.yieldValue?`${figure(info.yieldValue,'m/kg')} · ${info.source.toLowerCase()}`:'Rendimento pendente');
+      text('#material-width-summary',figure(((r?.width??m.width)-m.left-m.right)/10,'cm'));
+      text('#material-yield-summary',info.yieldValue?`${figure(info.yieldValue,'m/kg')} · ${info.source.toLowerCase()}`:'Pendente');
     }
   }
 
   function renderMaterial() {
     const m=mat(),r=roll();
     const info=m?C.rollInfo(m,r,{simulation:true}):null, w=m?(r?.width??m.width)-m.left-m.right:null;
-    const disabled=!m, selectChoices=choices=>m?choices:[['','']];
-    html('#material-card',`<div class="card-content"><div class="section-head"><h2>Tecido e rolo</h2><div class="inline-actions">${m?button('Configurar','material-edit','','small'):''}${button('+ Tecido','material-new','','small')}</div></div>
-      <div class="field-grid three">${field('Tecido','material-select',m?.id??'',{choices:fabricOptions()})}${field('Apresentação','mat.type',m?.type,{disabled:true,choices:selectChoices([['open','Aberto'],['tube','Tubular']])})}${field('Largura física (cm)','mat.width',m?m.width/10:'',{num:true,min:1,disabled:true})}
-      ${field('Valor de compra','mat.price',m?.price,{num:true,min:0,nullable:true,disabled:true})}${field('Unidade do preço','mat.priceUnit',m?.priceUnit,{disabled:true,choices:selectChoices([['kg','R$ / kg'],['m','R$ / m']])})}${field('Rendimento medido (m/kg)','mat.yieldMeasured',m?.yieldMeasured,{num:true,min:0.001,nullable:true,disabled:true})}
-      ${field('Rolo de referência','roll-select',r?.id||'',{disabled,choices:selectChoices(rollChoices(m?.id))})}</div>
-      ${m?`<div class="material-info"><span class="tag" id="material-width-summary">Largura útil ${figure(w/10,'cm')}</span><span id="material-yield-summary">${info.yieldValue?`${figure(info.yieldValue,'m/kg')} · ${info.source.toLowerCase()}`:'Rendimento pendente'}</span>${r?button('Opções do rolo','roll-edit','','small'):''}${button('+ Rolo','roll-new','','small')}</div>`:''}</div>`);
+    const choices=fabricOptions();
+    const preview=m&&risk()?.material&&risk().material!==m.id;
+    const cost=info?.price==null?'Preço pendente':`${money(info.price)} / ${info.unit==='m'?'m':'kg'}`;
+    html('#material-card',`<div class="card-content"><div class="section-head"><h2>Tecido e rolo</h2><div class="inline-actions">${m?button('Editar tecido','material-edit','','small'):''}${button('+ Tecido','material-new','','small')}</div></div>
+      ${choices.length>1?`<div class="field-grid two">${field('Tecido','material-select',m?.id??'',{choices})}
+      ${m?field('Rolo de referência','roll-select',r?.id||'',{choices:rollChoices(m.id)}):''}</div>`:'<p class="section-empty">Cadastre o tecido para definir largura, margens e custo de compra.</p>'}
+      ${m?`<dl class="material-specs">
+        <div><dt>Apresentação</dt><dd>${m.type==='tube'?'Tubular':'Aberto'}</dd></div>
+        <div><dt>Largura útil</dt><dd id="material-width-summary">${figure(w/10,'cm')}</dd></div>
+        <div><dt>Compra</dt><dd>${cost}</dd></div>
+        <div><dt>Rendimento</dt><dd id="material-yield-summary">${info.yieldValue?`${figure(info.yieldValue,'m/kg')} · ${info.source.toLowerCase()}`:'Pendente'}</dd></div></dl>
+        <div class="material-info">${r?button('Editar rolo','roll-edit','','small'):''}${button('+ Rolo','roll-new','','small')}${preview?button('Usar tecido neste risco','use-current-fabric','','small'):''}</div>`:''}</div>`);
   }
 
   function renderSettings() {
@@ -3007,15 +3104,21 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const fields=r?`<div class="field-grid two">${field('Enfesto / risco','risk-select',r.id,{choices:active().risks.map(row=>[row.id,row.name])})}${field('Tecido do risco','risk.material',r.material??'',{choices:fabricOptions()})}${field('Rolo do risco','risk.roll',r.roll,{disabled:!r.material,choices:r.material?rollChoices(r.material):[['','']]})}${field('Camadas do enfesto','risk.layers',r.layers,{num:true,min:1,int:true})}</div>`:'';
     const presets=currentCatalog().spreads;
     const summary=state.table==null?'Mesa sem limite':`Mesa de ${figure(state.table/1000,'m')}`;
-    html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Configuração da mesa</h2>${button('+ Enfesto','risk-new','','small')}</div>${fields}<div class="setup-actions">${presets.length?field('Enfesto cadastrado','spread-select','',{choices:[['','Selecione um cadastro'],...presets.map(item=>[item.id,item.name])] }):''}${button('Cadastrar configuração','spread-save','','small')}${r?button('Opções do enfesto','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}<span class="secondary">${summary} · até ${state.maxLayers} camadas</span></div></div>`);
+    html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Enfesto e mesa</h2>${button('+ Risco','risk-new','','small')}</div>
+      ${fields||'<p class="section-empty">Crie um risco neste cenário para definir o tecido e as camadas.</p>'}
+      ${r&&presets.length?field('Aplicar enfesto cadastrado','spread-select','',{choices:[['','Selecione um cadastro'],...presets.map(item=>[item.id,item.name])] }):''}
+      <div class="setup-actions">${r?button('Editar enfesto','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}${button('Salvar configuração','spread-save','','small')}</div>
+      <p class="section-caption secondary">${summary} · até ${state.maxLayers} camadas</p></div>`);
   }
 
 
-  function pickModel(importFiles=false,files){
-    const entries=currentCatalog().models;
-    const choices=entries.map(m=>[m.id,`${m.name} · ${m.panels.length} molde(s)`]);
+  function pickModel(importFiles=false,files,afterAttach){
+    const attached=new Set(state.models.map(model=>model.catalogId));
+    const entries=currentCatalog().models.filter(model=>importFiles||!attached.has(model.id)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    const choices=entries.map(m=>[m.id,`${m.name} · ${m.panels.length?m.panels.length+(m.panels.length===1?' molde':' moldes'):'sem moldes'}`]);
     const create=button('Criar novo modelo','model-create','use');
-    modal(importFiles?'Importar moldes':'Adicionar modelo',`${entries.length?modalField('Modelo cadastrado','model',entries[0].id,{choices}):'<p>Nenhum modelo cadastrado.</p>'}<div class="inline-actions">${create}</div>`,
+    const empty=attached.size&&!importFiles?'Todos os modelos cadastrados já estão neste projeto.':'Nenhum modelo cadastrado.';
+    modal(importFiles?'Importar moldes':'Adicionar modelo',`${entries.length?modalField('Modelo cadastrado','model',entries[0].id,{choices}):`<p>${empty}</p>`}<div class="inline-actions">${create}</div>`,
       entries.length?(importFiles?'Escolher arquivos':'Adicionar modelo'):'',entries.length?f=>{
         const model=entries.find(m=>m.id===f.model);
         if(!model)throw Error('Selecione um modelo.');
@@ -3024,8 +3127,9 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
           startImport(model.id,true);return false;
         }
         attachModel(model);
+        if(afterAttach){afterAttach();return false;}
         return true;
-      }:null);
+      }:null,false,{back:afterAttach?{label:'Voltar à composição',open:afterAttach}:undefined});
   }
 
   function attachModel(record,replaceExisting=false,replacePanels=new Set()){
@@ -3041,18 +3145,18 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const references=new Map(state.panels.filter(p=>C.modelOf(p)===model.id&&p.templateId).map(p=>[p.templateId,p.id]));
     for(const template of record.panels)if(!references.has(template.id))references.set(template.id,C.id('molde'));
     const added=record.panels.filter(template=>replacePanels.has(template.id)||!state.panels.some(p=>p.id===references.get(template.id)));
-    const fallback=mat()??state.materials.find(entry=>entry.id===risk()?.material)??state.materials[0];
     for(const template of added){
       const {id,fabricId,sourcePanel,...fields}=C.clone(template);
-      const material=(fabricId&&useFabric(fabricId))||fallback;
+      const material=fabricId&&(state.materials.find(entry=>entry.catalogId===fabricId)??useFabric(fabricId));
       const existing=state.panels.find(p=>p.id===references.get(id));
       const copy={...fields,id:references.get(id),model:model.id,templateId:id,material:existing?.material??material?.id??'',sourcePanel:references.get(sourcePanel)};
       if(existing)Object.assign(existing,copy);else state.panels.push(copy);
       if(!state.grade.some(row=>row.model===model.id&&row.size===template.size))state.grade.push({model:model.id,size:template.size,qty:1});
     }
-    if(!risk()?.material&&!risk()?.items.length){
-      const first=fallback??state.materials[0];
-      if(first){risk().material=first.id;materialId=first.id;}
+    const target=risk();
+    if(target&&!target.material&&!target.items.length){
+      const material=mat()??(state.materials.length===1?state.materials[0]:null);
+      if(material){setRiskFabric(target,material);materialId=material.id;rollId='';}
     }
     if(record.exports?.length)state.gradingExports=[...new Map([...(state.gradingExports??[]),...record.exports].map(entry=>[entry.name,entry])).values()];
     changed();
@@ -3148,9 +3252,12 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   function renderHeader(analysis, partially = false) {
     const r=risk(), a=analysis.riskRows.find(row=>row.risk.id===r?.id);
     if(!partially) {
-      html('#scenario-strip',`<span class="strip-label">Cenários ${help('cenários','Crie um cenário vazio ou duplique o ativo para testar outro encaixe. Use Comparar para avaliar os custos lado a lado.')}</span>${state.scenarios.map(s=>`<button type="button" data-action="select-scenario" data-value="${encode(s.id)}" class="scenario-tab ${s.id===active().id?'active':''}" aria-pressed="${s.id===active().id}">${encode(s.name)}</button>`).join('')}${button('+ Cenário','scenario-blank','','small')}${button('Duplicar','scenario-new','','small')}${button('Renomear','scenario-edit','','small')}${button('Comparar','compare','','small',state.scenarios.length<2)}${button('Gerenciar','scenario-manager','','small')}${icon('Excluir cenário ativo','×','scenario-delete','','remove')}`);
+      html('#scenario-strip',`<div class="scenario-tabs"><span class="strip-label">Cenários ${help('cenários','Duplique o cenário ativo para experimentar outro encaixe. Use Comparar para avaliar os custos lado a lado.')}</span>
+        ${state.scenarios.map(s=>`<button type="button" data-action="select-scenario" data-value="${encode(s.id)}" class="scenario-tab ${s.id===active().id?'active':''}" aria-pressed="${s.id===active().id}">${encode(s.name)}</button>`).join('')}</div>
+        <div class="scenario-actions">${button('+ Cenário','scenario-blank','','small')}${button('Duplicar','scenario-new','','small')}${button('Renomear','scenario-edit','','small')}${button('Comparar','compare','','small',state.scenarios.length<2)}${button('Gerenciar','scenario-manager','','small')}</div>`);
     }
-    text('#risk-description',r&&a?.a.cfg ? `${a.a.cfg.material.name} · ${a.a.cfg.tubular?'Tubular':'Aberto'} · ${r.layers} ${r.layers===1?'camada':'camadas'}`:'Adicione um risco para começar.');
+    const cfg=a?.a.cfg;
+    text('#risk-description',r?`${r.name} · ${cfg?.material.name??'Sem tecido'} · ${countLabel(r.layers,'camada','camadas')}`:'Nenhum risco neste cenário');
     const metric=(label,value,message,other='',highlight=false)=>`<div class="metric ${highlight?'highlight':''}"><span class="metric-label">${label} ${help(label,message)}</span><strong>${value}</strong>${other?`<em>${other}</em>`:''}</div>`;
     const efficiency=a?.a.useful>0 ? 100*a.a.net/a.a.useful:null;
     html('#work-metrics',
@@ -3167,8 +3274,13 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     if(analysis.missing)statuses.push(['Há componentes avulsos','warning']);
     if(analysis.meters&&analysis.fabric==null)statuses.push(['Preço ou rendimento do tecido pendente','warning']);
     if(!statuses.length && analysis.complete)statuses.push(['Plano válido','']);
-    html('#plan-feedback',`<div class="inline-actions">${statuses.map(([label,style])=>`<span class="pill ${style}">${label}</span>`).join('')}</div><div class="inline-actions">${running?`<span>${encode(running.text)}</span>${button('Cancelar','cancel-worker','','small')}`:upcoming?`<span>${encode(upcoming.label)}</span>${button('Aplicar resultado','apply-opt','','main small')}${button('Descartar','discard-opt','','small')}`:''}</div>`);
-    $('#optimize').disabled=!r?.items.length||Boolean(running);
+    const next=!r?'Crie um risco para começar.':!state.panels.length?'Adicione um modelo com moldes.':!cfg?'Escolha o tecido para compor este risco.':!r.items.length?'Componha o risco escolhendo tamanhos e quantidades.':'';
+    html('#plan-feedback',`<div class="inline-actions">${next?`<span class="next-step">${next}</span>`:''}${statuses.map(([label,style])=>`<span class="pill ${style}">${label}</span>`).join('')}</div><div class="inline-actions">${running?`<span>${encode(running.text)}</span>${button('Cancelar','cancel-worker','','small')}`:upcoming?`<span>${encode(upcoming.label)}</span>${button('Aplicar resultado','apply-opt','','main small')}${button('Descartar','discard-opt','','small')}`:''}</div>`);
+    const prepared=Boolean(cfg&&r?.items.length);
+    $('#compose-risk').classList.toggle('main',!prepared);
+    text('#compose-risk',r?.items.length?'Editar composição':'Compor risco');
+    $('#optimize').classList.toggle('main',prepared);
+    $('#optimize').disabled=!prepared||Boolean(running);
     $('#print-risk-button').disabled=!r?.items.length;
   }
 
@@ -3192,8 +3304,15 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 
   function renderPlot() {
     const r=risk(), a=r?C.assess(state,r):null, cfg=a?.cfg;
-    if(!cfg){plot.setAttribute('width','100%');plot.setAttribute('height','354');plot.setAttribute('viewBox','0 0 800 354');plot.innerHTML='<text x="38" y="70" fill="#3d5f59" font-size="17">Adicione um tecido e um risco para abrir a mesa.</text>';lastProjection=null;desk=null;return;}
-    const scroller=$('#plot-scroller'), visibleW=scroller.clientWidth||850, visibleH=scroller.clientHeight||354;
+    const scroller=$('#plot-scroller');
+    scroller.classList.toggle('plot-empty',!cfg);
+    if(!cfg){
+      plot.setAttribute('width','100%');plot.setAttribute('height','150');plot.setAttribute('viewBox','0 0 800 150');
+      plot.replaceChildren();
+      html('#plot-toolbar','');html('#plot-footer','');
+      lastProjection=null;desk=null;return;
+    }
+    const visibleW=scroller.clientWidth||850, visibleH=scroller.clientHeight||354;
     const physical=Number.isFinite(cfg.max)?Math.max(0,cfg.max):null;
     const target=(visibleH-105)/Math.max(cfg.width,100);
     const base=fitDesk&&a.length>0?Math.min(target,(visibleW-102)/(a.length+r.start+r.end)):target;
@@ -3238,7 +3357,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     plot.innerHTML=`<defs><pattern id="fine-grid" width="${dim}" height="${dim}" patternUnits="userSpaceOnUse"><path d="M ${dim} 0 L 0 0 0 ${dim}" fill="none" stroke="#cadcd1" stroke-width=".55"/></pattern><pattern id="selvedge" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#dce7dd"/><path d="M 0 6 L 6 0" stroke="#b6c9bc" stroke-width=".5"/></pattern></defs><g font-family="system-ui,sans-serif" font-size="11" fill="#52716a"><g id="plot-ruler"></g>${verticalRuler}<text x="48" y="15">Comprimento · cm</text>${fabricArrow}<text x="${padX+257}" y="19" fill="#176a5a">Fio do tecido</text><text x="12" y="${padY+bodyH+23}">cm</text></g>${rect}${folds}${pieces}${guide}${stop}${suggestion}${a.placed||suggestion?'':`<text x="${padX+Math.max(12,Math.min(span*k*0.5,180))}" y="${padY+bodyH/2}" text-anchor="middle" font-family="system-ui" font-size="13" fill="#4b6b63">${r.items.length?'Coloque um molde ou otimize o risco.':'Importe ou cadastre os moldes.'}</text>`}`;
     paintRuler();
     const clearanceButton=`<button type="button" class="button small" data-action="clearance" aria-pressed="${showClearance}" ${!a.placed||!cfg.gap?'disabled':''}>Ver folga</button>`;
-    html('#plot-toolbar',`<div class="toolgroup">${button('-','zoom-out','','small')}${button('Ajustar','zoom-reset','','small')}${button('+','zoom-in','','small')}<span class="secondary mono">${Math.round(zoom*100)}%</span>${clearanceButton}</div><div class="toolgroup">${button('Desfazer','undo','','small',!undo.length)}${button('Girar','rotate','','small',!chosen()||chosen().locked)}${button(chosen()?.locked?'Destravar':'Travar','lock','','small',!chosen()||chosen().x==null)}${button('Espelhar','flip','','small',!chosen()||chosen().locked)}</div>`);
+    html('#plot-toolbar',`<div class="toolgroup"><button type="button" class="button small" data-action="zoom-out" aria-label="Reduzir zoom">−</button>${button('Ajustar','zoom-reset','','small')}<button type="button" class="button small" data-action="zoom-in" aria-label="Aumentar zoom">+</button><span class="secondary mono">${Math.round(zoom*100)}%</span>${clearanceButton}</div><div class="toolgroup">${button('Desfazer','undo','','small',!undo.length)}${button('Girar','rotate','','small',!chosen()||chosen().locked)}${button(chosen()?.locked?'Destravar':'Travar','lock','','small',!chosen()||chosen().x==null)}${button('Espelhar','flip','','small',!chosen()||chosen().locked)}</div>`);
     const clearanceLegend=showClearance&&cfg.gap>0?`<span>Faixas em âmbar somam ${figure(cfg.gap,'mm')} de folga entre dois moldes</span>`:`<span>Folga entre moldes ${figure(cfg.gap,'mm')}</span>`;
     html('#plot-footer',`${[...new Map(r.items.map(item=>getPanel(item.panel)).filter(Boolean).map(p=>[C.keyOf(p),p])).values()].map(p=>`<span><span class="color-chip" style="background:${color(p)[0]}"></span>${encode(names(p))}</span>`).join('')}<span>${cfg.tubular?'Linhas azuis nas bordas indicam as dobras':'A área hachurada indica margens de corte'}</span>${clearanceLegend}${positive?'<span class="pill">Contornos tracejados: sugestão</span>':''}<span id="plot-draft" aria-live="off"></span>`);
   }
@@ -3274,16 +3393,27 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 
   function renderTray() {
     const r=risk(), sel=chosen();
+    const scroll=$('#panel-tray .tray-list')?.scrollTop??0;
     const placed=r?.items.filter(item=>item.x!=null).length||0;
     const pending=(r?.items.length||0)-placed;
-    const rows=r?.items.map(item=>{ const p=getPanel(item.panel);if(!p)return ''; const display=item.x==null?'Pendente':item.locked?'Travado':'Na mesa';
-      return `<div class="tray-item ${item.id===selected?'active':''}"><span class="thumb">${mini(p.points,color(p))}</span><div><button type="button" class="tray-name" data-action="select-item" data-value="${encode(item.id)}">${encode(p.name)} · ${encode(names(p))}</button><span class="secondary">${display}</span></div><div class="tray-actions">${item.x==null?icon('Colocar na mesa','+', 'place',item.id):icon('Voltar para pendentes','−','unplace',item.id)}${icon('Editar este molde','✎','panel-edit',p.id)}</div></div>`;
-    }).join('') || '<div class="empty">Use Compor risco para escolher os tamanhos e quantidades da simulação.</div>';
+    const rows=r?.items.map(item=>{
+      const p=getPanel(item.panel);
+      if(!p)return '';
+      const error=desk?.a.errors.get(item.id);
+      const display=error??(item.x==null?'Pendente':item.locked?'Travado':'Na mesa');
+      const name=`${p.name} · ${names(p)}`;
+      return `<div class="tray-item ${item.id===selected?'active':''}"><span class="thumb">${mini(p.points,color(p))}</span><div><button type="button" class="tray-name" data-action="select-item" data-value="${encode(item.id)}" aria-pressed="${item.id===selected}" title="${encode(name)}">${encode(name)}</button><span class="${error?'secondary negative':'secondary'}">${encode(display)}</span></div><div class="tray-actions">${item.x==null?icon('Colocar na mesa','+', 'place',item.id):icon('Voltar para pendentes','−','unplace',item.id)}${icon('Editar este molde','✎','panel-edit',p.id)}</div></div>`;
+    }).join('') || '<div class="empty">Os moldes preparados aparecem aqui.</div>';
     const position=sel?.x!=null?`<div class="tray-selected"><strong>Posição do molde · mm</strong><div class="field-grid two">${field('Comprimento X','item.x',Math.round(sel.x*100)/100,{num:true,min:0})}${field('Largura Y','item.y',Math.round(sel.y*100)/100,{num:true,min:0})}</div></div>`:'';
-    html('#panel-tray',`<div class="tray-header"><div><h3>Moldes neste risco ${help('moldes neste risco','Esta lista mostra os moldes da simulação selecionada. Clique em um nome para selecionar o molde ou altere sua posição na mesa.')}</h3><span class="secondary">${placed} na mesa · ${pending} pendentes</span></div>${button('Compor risco','compose','','small',!r||!state.panels.some(p=>p.material===r.material))}</div><div class="tray-list">${rows}</div>${position}<div class="tray-library">${button('Biblioteca de moldes','panels','','small')}${button('Criar molde','panel-new','','small',!state.materials.length)}</div>`);
+    html('#panel-tray',`<div class="tray-header"><div><h3>Moldes neste risco ${help('moldes neste risco','Selecione um molde na lista para girar, travar ou ajustar a posição.')}</h3>${r?.items.length?`<span class="secondary">${placed} na mesa · ${pending} ${pending===1?'pendente':'pendentes'}</span>`:''}</div></div><div class="tray-list">${rows}</div>${position}<div class="tray-library">${button('Moldes do projeto','panels','','small')}${button('Criar molde','panel-new','','small',!state.models.length)}</div>`);
+    $('#panel-tray .tray-list').scrollTop=scroll;
   }
 
   function renderResults(a) {
+    if(!a.riskRows.some(row=>row.a.placed)){
+      html('#results','<div class="section-head"><h2>Resumo do corte</h2></div><div class="section-empty"><p>Posicione os moldes na mesa para ver as peças completas, o consumo e o custo do tecido.</p><a class="button small" href="#mesa">Ir para a mesa</a></div>');
+      return;
+    }
     const isOpen=$('#results details')?.open;
     const sizes=a.grade.filter(g=>g.components.some(p=>p.usable||p.pairs?.some(Boolean))).map(g=>`<tr><td><strong>${encode(names(g))}</strong></td><td class="right">${g.complete}</td><td class="right">${a.fabric!=null&&g.complete&&!a.errors?money(g.fabric/g.complete):'—'}</td></tr>`).join('');
     const fabric=a.riskRows.filter(row=>row.a.placed).map(({risk:r,a:riskAnalysis,kg,cost})=>`<tr><td><strong>${encode(r.name)}</strong><br><small>${encode(riskAnalysis.cfg.material.name)}${riskAnalysis.cfg.roll?' · '+encode(riskAnalysis.cfg.roll.name):''}</small></td><td class="right">${figure(riskAnalysis.meters,'m')}${kg==null?'':`<br><small>${figure(kg,'kg')}</small>`}</td><td class="right">${money(cost)}</td></tr>`).join('');
@@ -3297,13 +3427,20 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   }
 
   function renderCosts(a) {
-    const keys=costKinds;
+    const types=new Map(costKinds);
     const sizes=state.panels.map(({model,size})=>({model,size}));
     const rows=state.costs.map(line=>{
       const f=`cost.${line.id}`;
       const lineSizes=new Set(sizes.filter(g=>!line.model||C.modelOf(g)===line.model).map(g=>g.size));
       if(line.size)lineSizes.add(line.size);
-      return `<tr>${batchCell(line.id,line.name||'custo sem nome')}<td>${input(`${f}.name`,line.name,{table:true,disabled:true,aria:'Descrição do custo',placeholder:'Descrição'})}</td><td>${input(`${f}.type`,line.type,{table:true,disabled:true,aria:'Tipo de custo',choices:keys})}</td><td>${input(`${f}.basis`,line.basis,{table:true,aria:'Base de cobrança',choices:[['unit','Por peça'],['lay','Por enfesto'],['lot','Por lote']]})}</td><td>${input(`${f}.amount`,line.amount,{table:true,num:true,min:0,nullable:true,aria:'Consumo na cobrança'})}</td><td>${input(`${f}.unit`,line.unit,{table:true,disabled:true,aria:'Unidade do consumo',placeholder:'un.'})}</td><td>${input(`${f}.pack`,line.pack,{table:true,disabled:true,num:true,min:0.001,nullable:true,aria:'Conteúdo da compra'})}</td><td>${input(`${f}.price`,line.price,{table:true,disabled:true,num:true,min:0,nullable:true,aria:'Preço de compra'})}</td><td>${input(`${f}.model`,line.model||'',{table:true,aria:'Modelo de aplicação',choices:[['','Todos'],...modelOptions()]})}</td><td>${input(`${f}.size`,line.size,{table:true,disabled:line.basis!=='unit',aria:'Tamanho de aplicação',choices:[['','Todos'],...lineSizes]})}</td><td class="right" data-cost="${encode(line.id)}">${money(C.lineCost(line,a))}</td><td>${icon('Remover linha','×','cost-remove',line.id,'remove')}</td></tr>`;
+      return `<tr>${batchCell(line.id,line.name||'Custo sem nome')}
+        <td><strong>${encode(line.name||'Custo sem nome')}</strong></td><td>${encode(types.get(line.type))}</td>
+        <td>${input(`${f}.basis`,line.basis,{table:true,aria:'Base de cobrança',choices:costBases})}</td>
+        <td>${input(`${f}.amount`,line.amount,{table:true,num:true,min:0,nullable:true,aria:'Consumo na cobrança'})}</td>
+        <td>${encode(line.unit||'—')}</td><td>${decimal(line.pack)}</td><td>${money(line.price)}</td>
+        <td>${input(`${f}.model`,line.model||'',{table:true,aria:'Modelo de aplicação',choices:[['','Todos'],...modelOptions()]})}</td>
+        <td>${input(`${f}.size`,line.size,{table:true,disabled:line.basis!=='unit',aria:'Tamanho de aplicação',choices:[['','Todos'],...lineSizes]})}</td>
+        <td class="right" data-cost="${encode(line.id)}">${money(C.lineCost(line,a))}</td><td>${icon('Remover '+(line.name||'custo'),'×','cost-remove',line.id,'remove')}</td></tr>`;
     }).join('');
     const serviceOpen=$('#services-by-model')?.open;
     html('#custos',`<div class="section-head"><h2>Custos da simulação</h2><div class="inline-actions">${button('+ Insumo','cost-new','supply','small')}${button('+ Serviço','cost-new','service','small')}${button('+ Adicional','cost-new','extra','small')}${button('Usar item cadastrado','cost-catalog','','small')}</div></div><div class="cost-layout"><div data-batch-scope="costs">${batchBar('costs',rows)}<div class="table-wrap"><table class="sheet"><thead><tr>${batchHeader(rows)}<th class="description">Descrição</th><th>Tipo</th><th>Cobrança ${help('cobrança','Aplique o valor a cada peça completa, a cada enfesto usado ou uma vez ao lote simulado.')}</th><th>Consumo ${help('consumo de insumo ou serviço','Quantidade usada por peça, enfesto ou lote, conforme a cobrança.')}</th><th>Un.</th><th>Qtd. compra ${help('quantidade de compra','Quantidade que o preço de compra cobre. Para um pacote de 100 etiquetas, informe 100 e o preço do pacote.')}</th><th>Preço (R$)</th><th>Modelo ${help('modelo de aplicação','Escolha um modelo para lançar um custo exclusivo. Use Todos para compartilhar a cobrança.')}</th><th>Tamanho</th><th class="right">Subtotal</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="12" class="empty">Adicione insumos, serviços ou custos adicionais.</td></tr>'}</tbody></table></div></div><aside id="cost-totals" class="totals"></aside></div><div id="model-costs"></div>`);
@@ -3315,7 +3452,13 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const c=C.costSummary(state,a);
     for(const row of c.lines){const td=document.querySelector(`[data-cost="${row.line.id}"]`);if(td)td.textContent=money(row.cost);}
     const categories={Tecido:a.fabric,Insumos:c.categories.supply,Serviços:c.categories.service,Adicionais:c.categories.extra};
-    html('#cost-totals',`<h3>${a.missing||a.errors||a.pending?'Estimativa parcial':'Total previsto'}</h3><dl>${Object.entries(categories).map(([name,value])=>`<div><dt>${name}</dt><dd>${a.meters||a.complete||name!=='Tecido'?money(value):'—'}</dd></div>`).join('')}<div class="grand"><dt>Custo do lote</dt><dd>${a.meters||a.complete||c.total?money(c.total):'—'}</dd></div><div class="unit-total"><dt>Por peça ${help('custo por peça','Custo total simulado de tecido, insumos, serviços e adicionais dividido pelas peças completas do cenário.')}</dt><dd>${money(c.perUnit)}</dd></div></dl>`);
+    const incomplete=Boolean(a.meters&&a.fabric==null)||c.lines.some(line=>line.cost==null);
+    const note=incomplete?'Revise o preço, o rendimento ou a quantidade de compra dos itens pendentes.':!a.complete?'O custo por peça aparece quando houver peças completas.':'';
+    html('#cost-totals',`<h3>${incomplete||a.missing||a.errors||a.pending?'Estimativa parcial':'Total previsto'}</h3>
+      <dl>${Object.entries(categories).map(([name,value])=>`<div><dt>${name}</dt><dd>${a.meters||a.complete||name!=='Tecido'?money(value):'—'}</dd></div>`).join('')}
+      <div class="grand"><dt>Custo do lote</dt><dd>${a.meters||a.complete||c.total?money(c.total):'—'}</dd></div>
+      <div class="unit-total"><dt>Por peça ${help('custo por peça','Custo total simulado de tecido, insumos, serviços e adicionais dividido pelas peças completas do cenário.')}</dt><dd>${money(c.perUnit)}</dd></div></dl>
+      ${note?`<p class="section-caption ${incomplete?'warning-text':'secondary'}">${note}</p>`:''}`);
     if(state.models.length<2||!c.byModel.length){html('#model-costs','');return;}
     const name=id=>encode(C.modelName(state,{model:id}));
     const costRows=c.byModel.map(model=>`<tr data-model-cost="${encode(model.id)}"><td><strong>${name(model.id)}</strong></td><td class="right">${model.complete}</td><td class="right">${money(model.fabric)}</td><td class="right">${money(model.categories.supply)}</td><td class="right">${money(model.categories.service)}</td><td class="right">${money(model.categories.extra)}</td><td class="right">${money(model.total)}</td><td class="right"><strong>${money(model.perUnit)}</strong></td></tr>`).join('');
@@ -3495,7 +3638,10 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       const panels=new Set(state.panels.filter(p=>keys.has(C.modelOf(p))).map(p=>p.id));
       state.panels=state.panels.filter(p=>!panels.has(p.id));
       state.costs=state.costs.filter(p=>!keys.has(p.model));
-      for(const scenario of state.scenarios)for(const risk of scenario.risks)risk.items=risk.items.filter(p=>!panels.has(p.panel));
+      for(const scenario of state.scenarios)for(const risk of scenario.risks){
+        risk.items=risk.items.filter(p=>!panels.has(p.panel));
+        if(risk.panelOverrides)risk.panelOverrides=risk.panelOverrides.filter(id=>!panels.has(id));
+      }
       state.models=state.models.filter(item=>!keys.has(item.id));
       state.grade=state.grade.filter(item=>!keys.has(C.modelOf(item)));
       for(const s of state.scenarios){
@@ -3560,7 +3706,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return n;
   }
 
-  function editMaterial(current,inCatalog=false) {
+  function editMaterial(current,inCatalog=false,after) {
     const record=current&&!inCatalog?currentCatalog().materials.find(row=>row.id===current.catalogId):current;
     const m={...(record??current??{name:'',type:'open',priceUnit:'kg'}),id:record?.id??current?.catalogId??C.id('catalogo-tecido')};
     delete m.catalogId;
@@ -3570,11 +3716,14 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if(width<=left+right||width>20000)throw Error('As margens devem deixar uma largura útil positiva e a largura máxima é 2.000 cm.');
       Object.assign(m,{name:requiredText(f.name,'o nome do tecido'),type:f.type,width,left,right,gap:checked(f.gap,'a folga',0,true)??0,gsm:checked(f.gsm,'a gramatura',0.001,true),yieldMeasured:checked(f.yieldMeasured,'o rendimento medido',0.001,true),yieldSupplier:checked(f.yieldSupplier,'o rendimento do fornecedor',0.001,true),price:checked(f.price,'o preço',0,true),priceUnit:f.priceUnit,grainPolicy:f.grainPolicy,grainDirection:f.grainDirection,catalogUpdated:Date.now()});
       requireUnique('materials',m.name,m.id);
-      return saveCatalog(catalog=>CutCatalog.replace(catalog,'materials',m),'materials',inCatalog?null:(_,canNavigate)=>{
+      return saveCatalog(catalog=>CutCatalog.replace(catalog,'materials',m),'materials',inCatalog?null:(message,canNavigate)=>{
         const local=current??useFabric(m.id);
         Object.assign(local,m,{id:local.id,catalogId:m.id});
         activateFabric(local);
-        if(canNavigate)dialog.close();
+        if(canNavigate){
+          if(after)after(message);
+          else dialog.close();
+        }
       });
     },false,{back:backToCatalog('materials')});
   }
@@ -3607,12 +3756,14 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
         const local=state.rolls.find(row=>row.catalogId===record.id&&row.material===material.id);
         Object.assign(local,rollSnapshot(record,material.id),{id:current?.material===material.id?current.id:local.id});
         if(current&&current!==local&&current.id===local.id)state.rolls=state.rolls.filter(row=>row!==current);
-        materialId=material.id;rollId=local.id;changed();if(canNavigate)dialog.close();
+        materialId=material.id;rollId=local.id;
+        if(risk()?.material===material.id)risk().roll=local.id;
+        changed();if(canNavigate)dialog.close();
       });
     },false,{back:backToCatalog('rolls')});
   }
 
-  function editRisk(current) {
+  function editRisk(current,after) {
     const r=current||newRisk();
     modal(current?'Opções do risco':'Adicionar risco',`<div class="field-grid two">${modalField('Identificação','name',r.name,{required:true})}${modalField('Camadas','layers',r.layers,{num:true})}${modalField('Margem no início (mm)','start',r.start,{num:true})}${modalField('Margem no fim (mm)','end',r.end,{num:true})}${modalField('Retalho reutilizável (m²)','reusable',r.reusable,{num:true})}${current?'':modalField('Tecido','material',r.material,{choices:fabricOptions()})}</div>${current?button('Excluir risco','risk-delete','','small danger'):''}`, 'Salvar risco', f=>{
       const layers=checked(f.layers,'o número de camadas',1,false,true),start=checked(f.start,'a margem inicial'),end=checked(f.end,'a margem final');
@@ -3622,6 +3773,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       Object.assign(r,{name:requiredText(f.name,'o nome do risco'),layers,start,end,reusable});
       if(!current){r.material=selectFabric(f.material)?.id??'';r.roll=state.rolls.find(roll=>roll.material===r.material)?.id||'';active().risks.push(r);}
       chooseRisk(r.id);changed();
+      if(after){after();return false;}
     });
   }
 
@@ -3680,7 +3832,10 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 
   function chooseRisk(key) {state.selectedRisk=key;materialId=risk()?.material||materialId;rollId=risk()?.roll;selected=null;undo=[];upcoming=null;fitDesk=false;currentDeskKey='';$('#plot-scroller').scrollLeft=0;}
 
-  function selectedHistory() {return {riskId:risk().id,items:C.clone(risk().items),composition:risk().composition};}
+  function selectedHistory() {
+    const r=risk();
+    return {riskId:r.id,items:C.clone(r.items),composition:r.composition,panelOverrides:r.panelOverrides};
+  }
 
   function parseManual(value) {
     const result=[];
@@ -3808,7 +3963,10 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     confirmRemoval(panels.length===1?'Excluir molde':'Excluir moldes',panels.map(p=>`${C.modelName(state,p)} · ${p.name} · ${p.size}`),
       'Os moldes selecionados serão removidos da biblioteca e dos riscos deste projeto.',()=>{
         state.panels=state.panels.filter(item=>!keys.has(item.id));
-        for(const s of state.scenarios)for(const r of s.risks)r.items=r.items.filter(item=>!keys.has(item.panel));
+        for(const s of state.scenarios)for(const r of s.risks){
+          r.items=r.items.filter(item=>!keys.has(item.panel));
+          if(r.panelOverrides)r.panelOverrides=r.panelOverrides.filter(id=>!keys.has(id));
+        }
         if(!chosen())selected=null;
         undo=[];changed();panelList();return false;
       });
@@ -3835,26 +3993,107 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     };
   }
 
-  function compose() {
+  const countLabel=(count,singular,plural)=>`${count} ${count===1?singular:plural}`;
+
+  function carryPlacements(previous,items){
+    const key=item=>JSON.stringify([item.panel,item.mirror]);
+    const placed=new Map();
+    for(const item of previous.filter(item=>item.x!=null)){
+      const part=key(item);
+      if(!placed.has(part))placed.set(part,[]);
+      placed.get(part).push(item);
+    }
+    for(const item of items){
+      const prior=placed.get(key(item))?.shift();
+      if(prior)Object.assign(item,{x:prior.x,y:prior.y,angle:prior.angle,locked:prior.locked});
+    }
+  }
+
+  function modelsToUpdate(){
+    const known=new Map(state.models.map(model=>[model.id,new Set()]));
+    for(const panel of state.panels)known.get(C.modelOf(panel))?.add(panel.templateId);
+    const saved=new Map(currentCatalog().models.map(model=>[model.id,model]));
+    return state.models.map(model=>({record:saved.get(model.catalogId),ids:known.get(model.id)}))
+      .filter(({record,ids})=>record?.panels.some(panel=>!ids.has(panel.id))).map(({record})=>record);
+  }
+
+  function compose(notice){
     const r=risk();
-    const rows=[...new Map(state.panels.filter(p=>p.material===r.material).map(p=>[C.keyOf(p),p])).values()];
-    const quantities=r.composition??{};
+    if(!r)return editRisk(null,compose);
+    const addModel=button('Adicionar modelo','compose-add-model','','small');
+    const pendingModels=modelsToUpdate();
+    const updateModels=pendingModels.length?button('Trazer moldes cadastrados','compose-sync-models','','small'):'';
+    if(!state.panels.length){
+      const hint=pendingModels.length?`Há moldes cadastrados para ${pendingModels.map(model=>model.name).join(', ')}. Traga esses moldes para este projeto.`:'Adicione ao projeto um modelo com moldes para definir as quantidades.';
+      return modal('Compor risco',`<p>${encode(hint)}</p><div class="inline-actions">${updateModels}${addModel}${button('Importar moldes','import','','small')}</div>`,'',null,false,{notice});
+    }
     const cfg=C.config(state,r);
-    const groups=state.models.map(model=>{
-      const fields=rows.map((p,i)=>{
-        if(C.modelOf(p)!==model.id)return '';
-        const initial=Object.hasOwn(quantities,C.keyOf(p))?quantities[C.keyOf(p)]:r.composition?0:1;
-        return modalField(encode(p.size),`s${i}`,initial,{num:true,aria:`${model.name} · ${p.size}`});
+    if(!cfg){
+      const choices=fabricOptions();
+      const available=choices.length>1;
+      const models=state.models.filter(model=>state.panels.some(panel=>C.modelOf(panel)===model.id)).map(model=>model.name);
+      return modal('Compor risco',`<p>Escolha o tecido deste risco para usar os moldes de ${encode(models.join(', ')||'modelos do projeto')}.</p>
+        ${available?modalField('Tecido do risco','fabric',mat()?.id??'',{choices,required:true}):'<p>Nenhum tecido cadastrado.</p>'}
+        <div class="inline-actions">${button('Cadastrar tecido','compose-new-fabric','','small')}</div>`,available?'Continuar':'',available?f=>{
+        const material=selectFabric(f.fabric);
+        if(!material)throw Error('Selecione o tecido do risco.');
+        setRiskFabric(r,material);
+        chooseRisk(r.id);changed();compose();return false;
+      }:null,false,{notice});
+    }
+
+    const bySize=new Map(), byModel=new Map(), prior=new Set(r.panelOverrides??[]);
+    for(const panel of state.panels){
+      const key=C.keyOf(panel),model=C.modelOf(panel);
+      if(!bySize.has(key)){
+        const row={key,size:panel.size,model,index:bySize.size,compatible:[],other:[]};
+        bySize.set(key,row);
+        if(!byModel.has(model))byModel.set(model,[]);
+        byModel.get(model).push(row);
+      }
+      const row=bySize.get(key);
+      (panel.material&&panel.material!==r.material?row.other:row.compatible).push(panel);
+    }
+    const groups=[...byModel].map(([model,rows])=>{
+      const name=C.modelName(state,{model});
+      const fields=rows.map(row=>{
+        const {index,size,compatible,other}=row;
+        const allow=other.length>0&&other.every(panel=>prior.has(panel.id));
+        const amount=r.composition?.[row.key]??(r.composition||!compatible.length?0:1);
+        const fabrics=[...new Set(other.map(panel=>state.materials.find(material=>material.id===panel.material)?.name??'tecido anterior'))];
+        const fabricNote=other.length?`<label class="composition-fabric"><input type="checkbox" name="allow${index}" data-compose-fabric="${index}" ${allow?'checked':''}> Usar moldes de ${encode(fabrics.join(', '))} neste risco</label>`:'';
+        return `<div class="composition-size">
+          ${modalField(encode(size),`s${index}`,amount,{num:true,aria:`${name} · ${size} · peças por camada`})}
+          <span class="secondary">${compatible.length?countLabel(compatible.length,'molde disponível','moldes disponíveis'):'Moldes com outro tecido indicado'}</span>${fabricNote}</div>`;
       }).join('');
-      return fields?`<fieldset class="composition-group"><legend>${encode(model.name)}</legend><div class="field-grid three">${fields}</div></fieldset>`:'';
+      return `<fieldset class="composition-group"><legend>${encode(name)}</legend><div class="composition-sizes">${fields}</div></fieldset>`;
     }).join('');
-    const tubular=cfg.tubular?'<p class="secondary">No tubular, um contorno sem dobra pode cortar duas unidades. Confira o total previsto após o encaixe.</p>':'';
-    modal('Compor risco',`<p class="secondary">${encode(cfg.material.name)} · ${r.layers} camada(s)</p><p class="secondary">Informe as peças por tamanho em uma camada. Use zero para excluir um tamanho. Ao confirmar, você poderá refazer as posições na mesa.</p>${groups}${tubular}`,'Preparar os moldes',f=>{
-      const q=Object.fromEntries(rows.map((g,i)=>[C.keyOf(g),checked(f[`s${i}`],`a quantidade de ${names(g,true)}`,0,false,true)]));
-      const items=C.instances(state,r,q);
-      if(!items.length)throw Error('A composição precisa ter pelo menos um molde deste tecido.');
-      const hist=selectedHistory();r.items=items;r.composition=q;selected=null;changed({history:hist});
-    },true);
+    const tubular=cfg.tubular?'<p class="secondary">No tecido tubular, contornos sem dobra podem cortar duas unidades. Confira o total depois de posicionar os moldes.</p>':'';
+    modal('Compor risco',`<div class="composition-intro"><div><strong>${encode(r.name)}</strong><p class="secondary">${encode(cfg.material.name)} · ${countLabel(r.layers,'camada','camadas')}</p></div><div class="inline-actions">${updateModels}${addModel}</div></div>
+      <p>Informe a quantidade de peças de cada tamanho em uma camada. Use zero para retirar um tamanho deste risco.</p>${groups}${tubular}`,
+      'Preparar moldes',f=>{
+        const q={},overrides=[];
+        for(const row of bySize.values()){
+          const amount=checked(f[`s${row.index}`],`a quantidade de ${names(row,true)}`,0,false,true);
+          q[row.key]=amount;
+          if(!amount)continue;
+          if(!row.compatible.length&&!f[`allow${row.index}`])throw Error(`Autorize o uso dos moldes de ${names(row,true)} neste tecido ou informe zero para esse tamanho.`);
+          for(const panel of row.compatible)if(!panel.material)overrides.push(panel.id);
+          if(f[`allow${row.index}`])overrides.push(...row.other.map(panel=>panel.id));
+        }
+        const items=C.instances(state,{...r,panelOverrides:overrides},q);
+        if(!items.length)throw Error('Informe pelo menos uma peça por camada.');
+        carryPlacements(r.items,items);
+        const hist=selectedHistory();
+        Object.assign(r,{items,composition:q,panelOverrides:overrides});
+        selected=null;changed({history:hist});
+        toast(`${countLabel(items.length,'molde preparado','moldes preparados')} para este risco.`);
+      },true,{notice});
+    const form=$('#dialog-form');
+    form.querySelectorAll('[data-compose-fabric]').forEach(input=>input.onchange=()=>{
+      const amount=form.elements.namedItem('s'+input.dataset.composeFabric);
+      if(input.checked&&C.num(amount.value)===0)amount.value='1';
+    });
   }
 
   function scenarioEditor(mode){
@@ -4209,7 +4448,12 @@ self.onmessage = ({data}) => {
     try {
       const [kind, sub, prop]=key.split('.');
       if(kind==='material-select'){activateFabric(selectFabric(el.value));return;}
-      if(kind==='roll-select'){rollId=el.value;renderMaterial();return;}
+      if(kind==='roll-select'){
+        rollId=el.value;
+        if(risk()?.material===materialId){risk().roll=rollId;changed();}
+        else renderMaterial();
+        return;
+      }
       if(kind==='spread-select'){applySpread(el.value);return;}
       if(kind==='risk-select'){chooseRisk(el.value);changed();return;}
       const validation=el.dataset.min;
@@ -4219,14 +4463,8 @@ self.onmessage = ({data}) => {
 
       if(kind==='risk'){
         if(sub==='layers'&&value>state.maxLayers)throw Error('O número de camadas supera o limite da mesa.');
-        if(sub==='material'&&value!==risk().material){
-          if(risk().items.length){const target=risk();renderSettings();modal('Trocar tecido do risco','<p class="secondary">A troca de tecido limpa as posições deste risco para que ele receba os moldes do novo tecido.</p>','Trocar e limpar',()=>{target.material=selectFabric(value)?.id??'';target.roll='';target.items=[];delete target.composition;chooseRisk(target.id);changed();});return;}
-          value=selectFabric(value)?.id??'';
-          risk().roll=state.rolls.find(r=>r.material===value)?.id||'';
-          delete risk().composition;
-        }
+        if(sub==='material'){changeRiskFabric(value);return;}
         risk()[sub]=value;
-        if(sub==='material'){materialId=value;rollId=risk().roll;assignUnbound(mat());}
         if(sub==='roll'){materialId=risk().material;rollId=value;}
       } else if(kind==='cost'){
         const row=state.costs.find(c=>c.id===sub);
@@ -4268,6 +4506,7 @@ self.onmessage = ({data}) => {
     'grade-editor':()=>graduation.open(),
     'project-edit':()=>modal('Nome do projeto',modalField('Nome','name',state.name,{required:true,max:80}),'Salvar nome',f=>{state.name=requiredText(f.name,'o nome do projeto');changed();}),
     'material-edit':()=>editMaterial(mat()),'material-new':()=>editMaterial(null),'roll-edit':()=>editRoll(roll()),'roll-new':()=>editRoll(null),
+    'use-current-fabric':()=>changeRiskFabric(mat()?.id??''),
     'cost-catalog':chooseCostFromCatalog,
     'catalog-list':catalogList,'catalog-new':tab=>catalogItemEditor(tab),
     'catalog-edit':key=>{
@@ -4324,6 +4563,12 @@ self.onmessage = ({data}) => {
       state.active=scenarioId;chooseRisk(id);dialog.close();changed();
     },
     compare,compose, panels:panelList,
+    'compose-add-model':()=>pickModel(false,null,compose),
+    'compose-sync-models':()=>{
+      for(const model of modelsToUpdate())attachModel(model,true);
+      compose('Moldes cadastrados trazidos para o projeto.');
+    },
+    'compose-new-fabric':()=>editMaterial(null,false,compose),
     'panel-new':()=>panelModal(),'panel-edit':key=>panelModal(getPanel(key)), 'panel-dup':key=>panelModal(getPanel(key),true),
     'panel-delete':deletePanels,'panel-export':exportPanelDialog,
     import:()=>pickModel(true),
@@ -4337,9 +4582,14 @@ self.onmessage = ({data}) => {
     'zoom-in':()=>{zoom=Math.min(5,zoom*1.25);renderPlot();},'zoom-out':()=>{zoom=Math.max(.28,zoom/1.25);renderPlot();},
     'zoom-reset':()=>{fitDesk=true;zoom=1;$('#plot-scroller').scrollTo(0,0);renderPlot();},
     clearance:()=>{showClearance=!showClearance;renderPlot();$('[data-action="clearance"]').focus();},
-    'select-item':key=>{selected=key;renderPlot();renderTray();},
+    'select-item':key=>{
+      selected=key;renderPlot();renderTray();
+      $('#panel-tray .tray-item.active .tray-name')?.focus({preventScroll:true});
+    },
     place:key=>{
-      const r=risk(), target=r.items.find(x=>x.id===key), p=getPanel(target.panel), cfg=C.config(state,r), history=selectedHistory();
+      const r=risk(), target=r.items.find(x=>x.id===key), p=getPanel(target.panel), cfg=C.config(state,r);
+      if(!cfg)return toast('Selecione o tecido do risco antes de posicionar moldes.');
+      const history=selectedHistory();
       const bounds=C.box(C.oriented(p.points,target.angle,target.mirror));
       const a=C.assess(state,r);
       target.x=Math.max(0,Math.min(a.length+cfg.gap,cfg.max-bounds[2]));
@@ -4347,7 +4597,18 @@ self.onmessage = ({data}) => {
       selected=key;changed({history});
     },
     unplace:key=>{const p=risk().items.find(item=>item.id===key);if(p.locked)return toast('Destrave o molde primeiro.');const history=selectedHistory();p.x=null;p.y=null;changed({history});},
-    undo:()=>{const prior=undo.pop();if(!prior)return;const r=active().risks.find(x=>x.id===prior.riskId);if(r){r.items=prior.items;if(prior.composition)r.composition=prior.composition;else delete r.composition;}changed();},
+    undo:()=>{
+      const prior=undo.pop();
+      if(!prior)return;
+      const r=active().risks.find(x=>x.id===prior.riskId);
+      if(r){
+        r.items=prior.items;
+        if(prior.composition)r.composition=prior.composition;else delete r.composition;
+        if(prior.panelOverrides)r.panelOverrides=prior.panelOverrides;else delete r.panelOverrides;
+        if(!chosen())selected=null;
+      }
+      changed();
+    },
     lock:()=>{const p=chosen();if(p?.x==null)return;const history=selectedHistory();p.locked=!p.locked;changed({history});},
     rotate:()=>{
       const item=chosen(),p=item&&getPanel(item.panel);if(!p||item.locked)return;
@@ -4374,6 +4635,8 @@ self.onmessage = ({data}) => {
   };
 
   document.addEventListener('click',event=>{
+    const account=$('.account-menu');
+    if(account.open&&(!account.contains(event.target)||event.target.closest('.account-actions')))account.open=false;
     const info=event.target.closest('[data-help]');
     if(info){if(info===helpTarget&&helpPinned)hideHelp();else showHelp(info,true);return;}
     hideHelp();
