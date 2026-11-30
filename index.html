@@ -47,6 +47,13 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 .catalog-search { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin: 0 0 .8rem; }
 .catalog-search .field { flex: 1 1 13rem; max-width: 24rem; }
 .catalog-search .secondary { margin-bottom: .36rem; }
+.model-profile textarea,.production-fields textarea { width: 100%; min-width: 0; resize: vertical; padding: .55rem; border: 1px solid #c5d3d1; border-radius: 6px; background: #fafcfb; color: var(--ink); }
+.model-photos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .6rem; margin: .6rem 0; }
+.model-photos figure { margin: 0; border: 1px solid var(--line); border-radius: 6px; min-width: 0; overflow: hidden; }
+.model-photos img { display: block; width: 100%; height: 115px; object-fit: contain; background: #f3f7f4; }
+.model-photos figcaption { display: grid; gap: .35rem; padding: .42rem .55rem; font-size: .8rem; overflow-wrap: anywhere; }
+.model-photos figcaption input { accent-color: var(--green); }
+.production-fields .field-grid { margin-top: .55rem; }
 .skip-link { position: fixed; z-index: 20; top: .5rem; left: .5rem; transform: translateY(-160%); padding: .55rem .85rem; border-radius: 7px; background: var(--paper); color: var(--ink); }
 .skip-link:focus { transform: none; }
 .masthead { gap: clamp(.75rem, 2vw, 1.7rem); padding-block: .55rem; }
@@ -155,7 +162,7 @@ main { scroll-margin-top: 80px; }
       <section class="card" id="settings-card" aria-label="Configuração da mesa de corte"></section>
     </section>
     <section id="mesa" class="card workbench" aria-label="Mesa de corte">
-      <div class="work-head"><div><h2>Mesa de corte</h2><div id="risk-description" class="secondary"></div></div><div class="section-actions"><button class="button" data-action="model-new">Adicionar modelo</button><button class="button" data-action="import">Importar moldes</button><button class="button" data-action="grade-editor" id="grade-editor">Graduar tamanhos</button><button class="button" data-action="print-risk" id="print-risk-button">Imprimir risco</button><button class="button main" data-action="compose" id="compose-risk">Compor risco</button><button class="button" data-action="optimize" id="optimize">Otimizar encaixe</button></div></div>
+      <div class="work-head"><div><h2>Mesa de corte</h2><div id="risk-description" class="secondary"></div></div><div class="section-actions"><button class="button" data-action="model-new">Adicionar modelo</button><button class="button" data-action="import">Importar moldes</button><button class="button" data-action="grade-editor" id="grade-editor">Graduar tamanhos</button><button class="button" data-action="print-risk" id="print-risk-button">Imprimir risco</button><button class="button" data-action="cut-sheet" id="cut-sheet-button">Ficha de corte</button><button class="button main" data-action="compose" id="compose-risk">Compor risco</button><button class="button" data-action="optimize" id="optimize">Otimizar encaixe</button></div></div>
       <div id="scenario-strip" class="scenario-strip"></div>
       <div id="work-metrics" class="metrics"></div>
       <div id="plan-feedback" class="plan-feedback" aria-live="polite"></div>
@@ -492,14 +499,19 @@ main { scroll-margin-top: 80px; }
     return {riskRows, rollRows: [...rollRows.values()], grade, complete, errors, pending, missing, stock, stockPending, bundles, meters, sessions, net, gross, fabric: costKnown ? totalCost : null};
   }
 
-  function lineCost(line, analysis, size = '') {
-    if (line.size && size && line.size !== size) return 0;
+  function lineConsumption(line, analysis, size = '') {
+    if (line.size && size && line.size !== size) return {used:0,cost:0};
     const relevant = analysis.grade.filter(g => (!line.size || g.size === line.size) && (!line.model || modelOf(g) === line.model)).reduce((sum,g) => sum + g.complete, 0);
     const sessions=line.model&&line.basis!=='unit'?analysis.riskRows.filter(row=>row.modelAreas.has(line.model)).length:analysis.sessions;
     const count = line.basis === 'unit' ? relevant : line.basis === 'lay' ? sessions : line.model&&!sessions ? 0 : 1;
     const price = num(line.price), amount = num(line.amount), pack = num(line.pack);
-    if (!count) return 0;
-    return price != null && amount != null && pack > 0 ? price * amount * count / pack : null;
+    if (!count) return {used:0,cost:0};
+    const used=amount==null?null:amount*count;
+    return {used,cost:price!=null&&used!=null&&pack>0?price*used/pack:null};
+  }
+
+  function lineCost(line, analysis, size = '') {
+    return lineConsumption(line,analysis,size).cost;
   }
 
   function costCategories(lines) {
@@ -522,13 +534,15 @@ main { scroll-margin-top: 80px; }
       const roll=rolls.get(row.risk.roll);
       const baseMeters=roll?roll.meters-roll.extra:0;
       const extra=baseMeters>0?roll.extra*row.a.meters/baseMeters:0;
-      const cost=riskCost(row.info,row.a.meters+extra).cost;
+      const meters=row.a.meters+extra,{cost,kg}=riskCost(row.info,meters);
       for(const [id,weight] of row.modelAreas){
-        const model=models.get(id)??{id,complete:0,fabric:0,area:0,enfestoShare:0};
+        const model=models.get(id)??{id,complete:0,fabric:0,area:0,enfestoShare:0,fabrics:[]};
         const share=weight/row.a.net;
         model.area+=weight;
         model.enfestoShare+=share;
         model.fabric=cost==null||model.fabric==null?null:model.fabric+cost*share;
+        model.fabrics.push({risk:row.risk.name,material:row.a.cfg.material.name,roll:row.a.cfg.roll?.name,
+          meters:meters*share,kg:kg==null?null:kg*share,cost:cost==null?null:cost*share,price:row.info.price,unit:row.info.unit});
         models.set(id,model);
       }
     }
@@ -536,23 +550,23 @@ main { scroll-margin-top: 80px; }
       const model=models.get(modelOf(row));
       if(model)model.complete+=row.complete;
     }
-    return [...models.values()].map(({id,complete,fabric,area,enfestoShare})=>{
-      const allocated=lines.flatMap(({line,cost})=>{
-        if(line.model)return line.model===id?[{line,cost}]:[];
+    return [...models.values()].map(({id,complete,fabric,area,enfestoShare,fabrics})=>{
+      const allocated=lines.flatMap(({line,cost,used})=>{
+        if(line.model)return line.model===id?[{line,cost,used}]:[];
         if(line.basis==='unit'){
           if(!complete||line.size&&!analysis.grade.some(row=>modelOf(row)===id&&row.size===line.size&&row.complete))return [];
-          return [{line,cost:lineCost({...line,model:id},analysis)}];
+          return [{line,...lineConsumption({...line,model:id},analysis)}];
         }
         const fraction=line.basis==='lay'?enfestoShare/analysis.sessions:analysis.complete?complete/analysis.complete:area/analysis.net;
-        return fraction>0?[{line,cost:cost==null?null:cost*fraction}]:[];
+        return fraction>0?[{line,cost:cost==null?null:cost*fraction,used:used==null?null:used*fraction}]:[];
       });
       const categories=costCategories(allocated),total=costTotal(fabric,categories);
-      return {id,complete,fabric,categories,total,perUnit:complete&&total!=null?total/complete:null,lines:allocated};
+      return {id,complete,fabric,categories,total,perUnit:complete&&total!=null?total/complete:null,lines:allocated,fabrics};
     });
   }
 
   function costSummary(state, analysis) {
-    const lines = state.costs.map(line => ({line, cost: lineCost(line, analysis)}));
+    const lines = state.costs.map(line => ({line,...lineConsumption(line,analysis)}));
     const categories=costCategories(lines),total=costTotal(analysis.fabric,categories);
     return {lines, categories, total, perUnit: analysis.complete && total != null ? total / analysis.complete : null,byModel:modelCosts(analysis,lines)};
   }
@@ -2580,6 +2594,173 @@ main { scroll-margin-top: 80px; }
   globalThis.CutPrint={makeSheet};
 })();
 </script>
+  <script id="production-sheets">
+(() => {
+  const C=CutCore;
+  const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const decimal=(value,digits=2)=>Number.isFinite(value)?new Intl.NumberFormat('pt-BR',{maximumFractionDigits:digits}).format(value):'—';
+  const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+  const money=value=>Number.isFinite(value)?currency.format(value):'—';
+  const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(value??'')?value.split('-').reverse().join('/'):'';
+  const costTypes=[['supply','Insumos'],['service','Serviços'],['extra','Adicionais']];
+  const bases={unit:'Por peça',lay:'Por enfesto',lot:'Por lote'};
+  const photoSource=value=>typeof value==='string'&&value.length<=165000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:'';
+  const route=values=>Array.isArray(values)&&values.some(step=>typeof step==='string'&&step.trim())?values.filter(step=>typeof step==='string'&&step.trim()):['Corte'];
+
+  function modelInfo(state,catalog,id){
+    const local=state.models.find(model=>model.id===id);
+    const saved=catalog.models.find(model=>model.id===local?.catalogId);
+    return {name:local?.name??saved?.name??C.modelName(state,{model:id}),technical:saved?.technical??local?.technical??{},photos:Array.isArray(saved?.photos)?saved.photos:[]};
+  }
+
+  function sheet(title,reference,content){
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><style>
+      @page{size:A4 portrait;margin:13mm}
+      *{box-sizing:border-box}html{background:#eaf0ee}body{margin:0;color:#17302c;font:10.5pt/1.45 system-ui,sans-serif}
+      main{background:#fff;max-width:210mm;margin:auto;padding:10mm}h1,h2,h3,p,figure,dl,dd{margin:0}
+      header{display:flex;justify-content:space-between;gap:6mm;border-bottom:2px solid #267360;padding-bottom:4mm;margin-bottom:5mm}
+      .brand{font-size:9pt;font-weight:750;color:#246754}h1{font-size:22pt;line-height:1.12;margin-top:1mm;letter-spacing:-.03em}
+      header p{margin-top:1mm;color:#536962}.badge{align-self:flex-start;border:1px solid #b9cec5;border-radius:4px;padding:1mm 2mm;font-size:8.5pt;font-weight:700}
+      section{margin:5mm 0}h2{font-size:12pt;border-bottom:1px solid #c9d7d1;padding-bottom:1mm;margin-bottom:2mm;break-after:avoid}
+      h3{font-size:10pt;break-after:avoid;margin:2.5mm 0 1mm}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2mm 4mm}
+      dt,small,.help{color:#536962;font-size:8.5pt}dd{font-weight:650;overflow-wrap:anywhere}.fields div{break-inside:avoid}
+      .notes{margin-top:2mm;white-space:pre-wrap;overflow-wrap:anywhere}.help{margin:1.5mm 0}
+      .notice{margin:0 0 4mm;padding:2mm 3mm;border:1px solid #caad74;background:#fff6e6;color:#654614;font-weight:650}
+      .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm}.photos figure{border:1px solid #d6dfdb;padding:1mm;break-inside:avoid}
+      .photos img{display:block;width:100%;height:42mm;object-fit:contain}.photos figcaption{font-size:8pt;text-align:center;overflow-wrap:anywhere}
+      .photo-empty{padding:4mm;border:1px dashed #9cb4a9;color:#536962}
+      table{width:100%;border-collapse:collapse;font-size:9pt;margin:1.5mm 0 3mm}thead{display:table-header-group}
+      tr{break-inside:avoid}th,td{padding:1.55mm 1.2mm;border-bottom:1px solid #d6dfdb;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+      th{background:#edf4f0;color:#35554a;font-weight:700}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+      .outline{display:block;width:24mm;height:17mm;margin:auto}.outline path{fill:#edf4f0;stroke:#204f43;stroke-width:1.3;vector-effect:non-scaling-stroke}
+      .outline polyline{fill:none;stroke:#286b6c;stroke-width:1;vector-effect:non-scaling-stroke}
+      .total{display:grid;grid-template-columns:1fr 1fr;gap:4mm;align-items:center;break-inside:avoid}
+      .total dl div{display:flex;justify-content:space-between;gap:2mm;padding:.8mm 0;border-bottom:1px solid #d6dfdb}
+      .total dd{white-space:nowrap}.amount{border:2px solid #267360;padding:3mm;text-align:right;border-radius:5px}
+      .amount strong{display:block;font-size:23pt;line-height:1.18;color:#175b48}.amount span{font-size:9pt;font-weight:700}
+      ol{margin:0;padding-left:5mm}li{padding:.45mm 0;break-inside:avoid;overflow-wrap:anywhere}
+      @media print{html{background:white}main{max-width:none;padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      @media screen and (max-width:540px){main{padding:4mm}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.photos img{height:24mm}h1{font-size:17pt}}
+    </style></head><body><main><header><div><div class="brand">Plano Molde</div><h1>${escape(title)}</h1><p>${escape(reference)}</p></div></header>${content}</main></body></html>`;
+  }
+
+  const fields=entries=>`<dl class="fields">${entries.filter(([,value])=>value!=null&&value!=='').map(([label,value])=>`<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
+  const note=(title,value)=>value?`<p class="notes"><strong>${escape(title)}</strong><br>${escape(value)}</p>`:'';
+  const section=(title,html)=>`<section><h2>${escape(title)}</h2>${html}</section>`;
+  const cell=value=>`<td>${escape(value)}</td>`;
+  const right=value=>`<td class="num">${escape(value)}</td>`;
+  const table=(head,rows)=>`<table><thead><tr>${head.map(value=>`<th scope="col">${escape(value)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  const tr=values=>`<tr>${values.join('')}</tr>`;
+
+  function cost(state,catalog,scenario,id){
+    const analysis=C.analyze(state,scenario,{simulation:true});
+    const {byModel}=C.costSummary(state,analysis);
+    const amounts=byModel.find(model=>model.id===id);
+    const {name,technical,photos}=modelInfo(state,catalog,id);
+    const modelPanels=state.panels.filter(panel=>C.modelOf(panel)===id);
+    const sizes=[...new Set(modelPanels.map(panel=>panel.size))];
+    const fabrics=amounts?.fabrics??[];
+    const fabricNames=fabrics.length?fabrics.map(row=>row.material):modelPanels.map(panel=>state.materials.find(material=>material.id===panel.material)?.name).filter(Boolean);
+    const lines=amounts?.lines??state.costs.filter(line=>!line.model||line.model===id).map(line=>({line,cost:null,used:null}));
+    const warning=analysis.errors||analysis.pending||analysis.missing?'Estimativa parcial. Há encaixes ou componentes a conferir no cenário.':
+      !amounts?.complete?'Custo por peça pendente. O cenário ainda precisa gerar peças completas deste modelo.':
+      amounts.total==null?'Custo por peça pendente. Revise os preços, o rendimento ou as quantidades de compra.':'';
+    const technicalData=fields([['Modelo',name],['Código',technical.code],['Categoria',technical.category],['Coleção',technical.collection],
+      ['Versão',technical.revision],['Cor ou variante',technical.color],['Tamanho piloto',technical.sampleSize],['Grade',sizes.join(' / ')],
+      ['Tecido',uniqueNames(fabricNames)||'A definir'],['Composição do tecido',technical.fiber],['Peças completas no cenário',amounts?.complete??0]]);
+    const pictures=photos.slice(0,3).map((photo,index)=>{
+      const source=photoSource(photo?.data);
+      return source?`<figure><img src="${source}" alt="Foto ${index+1} de ${escape(name)}"><figcaption>${escape(photo.label||'Foto '+(index+1))}</figcaption></figure>`:'';
+    }).join('');
+    const cloth=fabrics.length?table(['Risco e tecido','Consumo rateado','Peso rateado','Preço de compra','Subtotal'],fabrics.map(entry=>tr([
+      cell([entry.risk,entry.material,entry.roll].filter(Boolean).join(' · ')), right(decimal(entry.meters)+' m'),
+      right(entry.kg==null?'—':decimal(entry.kg,3)+' kg'),right(entry.price==null?'—':money(entry.price)+' / '+entry.unit),right(money(entry.cost))
+    ])).join(''))+'<p class="help">O rateio inclui as margens e as sobras da metragem consumida pelo risco.</p>':'<p class="help">Consumo e custo do tecido aguardam um encaixe no cenário.</p>';
+    const entries=costTypes.map(([type,label])=>{
+      const rows=lines.filter(({line})=>line.type===type).map(({line,cost,used})=>tr([
+        cell(line.name||'Item sem nome'),cell([bases[line.basis],line.size].filter(Boolean).join(' · ')),
+        right(line.amount==null?'—':decimal(line.amount,4)),right(used==null?'—':[decimal(used,4),line.unit].filter(Boolean).join(' ')),
+        right(line.pack==null||line.price==null?'—':money(line.price)+' / '+decimal(line.pack,4)),right(money(cost))
+      ])).join('');
+      return `<h3>${label}</h3>`+(rows?table(['Item','Aplicação','Qtd. por base','Consumo no modelo','Preço / qtd. de compra','Subtotal'],rows):'<p class="help">Sem lançamentos nesta categoria.</p>');
+    }).join('');
+    const parts=[['Tecido',amounts?.fabric],...costTypes.map(([type,label])=>[label,amounts?.categories[type]]),['Total do modelo no lote',amounts?.total]];
+    const total=`<div class="total"><dl>${parts.map(([label,value])=>`<div><dt>${label}</dt><dd>${money(value)}</dd></div>`).join('')}</dl>
+      <div class="amount"><span>Custo total por peça</span><strong>${money(amounts?.perUnit)}</strong><span>${amounts?.complete?`Média de ${decimal(amounts.complete,0)} peças completas`:'Aguardando peças completas e custos'}</span></div></div>`;
+    return {ready:true,notes:[],document:sheet('Ficha de custo por modelo',`${state.name} · ${scenario.name}`,
+      (warning?`<p class="notice">${escape(warning)}</p>`:'')+section('Dados técnicos',technicalData+note('Descrição técnica',technical.description)+note('Observações',technical.notes))+
+      section('Fotos da peça',pictures?`<div class="photos">${pictures}</div>`:'<p class="photo-empty">Fotos da peça podem ser incluídas no cadastro do modelo.</p>')+
+      section('Consumo de tecido',cloth)+section('Insumos, serviços e adicionais',entries)+section('Resumo de custos',total))};
+  }
+
+  const uniqueNames=values=>[...new Set(values)].join(' / ');
+
+  function outline(panel){
+    const points=panel.points;
+    const [x0,y0,x1,y1]=C.box(points);
+    const pad=Math.max(x1-x0,y1-y0)*.09||1;
+    const coordinates=point=>point.map(value=>Number(value.toFixed(3))).join(',');
+    const grain=panel.grain?.length===2?`<polyline points="${panel.grain.map(coordinates).join(' ')}"/>`:'';
+    return `<svg class="outline" xmlns="http://www.w3.org/2000/svg" viewBox="${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}" role="img" aria-label="${escape(panel.name)}"><path d="M ${points.map(coordinates).join(' L ')} Z"/>${grain}</svg>`;
+  }
+
+  function cut(state,catalog,scenario,risk){
+    if(!risk?.items.length)return {ready:false,notes:['Componha o risco para montar a ficha de corte.'],document:null};
+    const assessment=C.assess(state,risk), cfg=assessment.cfg;
+    if(!cfg)return {ready:false,notes:['Selecione o tecido do risco.'],document:null};
+    const panels=new Map(state.panels.map(panel=>[panel.id,panel])), entries=new Map();
+    for(const item of risk.items){
+      const panel=panels.get(item.panel);
+      if(!panel)continue;
+      const record=entries.get(panel.id)??{panel,instances:0,left:0,right:0};
+      const [left,right]=C.contribution(panel,item,cfg.tubular);
+      record.instances++;record.left+=left;record.right+=right;
+      entries.set(panel.id,record);
+    }
+    if(!entries.size)return {ready:false,notes:['Revise os moldes associados ao risco.'],document:null};
+    const production=risk.production??{};
+    const draft=assessment.placed!==risk.items.length||assessment.errors.size>0;
+    const bySize=new Map([...entries.values()].map(record=>[C.keyOf(record.panel),record.panel]));
+    const modelLabels=new Map([...new Set([...bySize.values()].map(C.modelOf))].map(id=>{
+      const model=modelInfo(state,catalog,id);
+      return [id,[model.technical.code,model.name].filter(Boolean).join(' · ')];
+    }));
+    const identity=fields([['Projeto',state.name],['Cenário',scenario.name],['Risco',risk.name],['Ordem de corte',production.order],
+      ['Data prevista',date(production.date)],['Responsável',production.owner],['Tecido',cfg.material.name],['Cor',production.color],['Lote do tecido',production.fabricLot],
+      ['Rolo',cfg.roll?.name],['Apresentação',cfg.tubular?'Tubular':'Aberto'],['Tipo de enfesto',production.spreadType],
+      ['Largura do tecido',decimal(cfg.width/10)+' cm'],['Camadas',risk.layers],
+      ['Comprimento por camada',draft?'A confirmar':decimal((assessment.length+risk.start+risk.end)/1000,3)+' m'],
+      ['Consumo deste enfesto',draft?'A confirmar':decimal(assessment.meters,3)+' m'],
+      ['Margens nas pontas',decimal(risk.start)+' / '+decimal(risk.end)+' mm']]);
+    const grade=[...bySize].map(([key,panel])=>{
+      const model=C.modelOf(panel);
+      const planned=risk.composition?.[key]??(model===C.BASE_MODEL?risk.composition?.[panel.size]:null);
+      const complete=Math.min(...state.panels.filter(p=>C.keyOf(p)===key).map(p=>{
+        const part=entries.get(p.id);
+        const units=part?(p.side==='pair'?Math.min(part.left,part.right):part.left):0;
+        return Math.floor(units/p.qty);
+      }));
+      return tr([cell(modelLabels.get(model)),cell(panel.size),right(decimal(planned,0)),
+        right(decimal(planned==null?null:planned*risk.layers,0)),right(decimal(complete*risk.layers,0))]);
+    }).join('');
+    const components=[...entries.values()].map(({panel,instances,left,right:paired})=>{
+      const units=(a,b)=>panel.side==='pair'?`${a} E / ${b} D`:decimal(a,0);
+      return tr([`<td>${outline(panel)}</td>`,cell(modelLabels.get(C.modelOf(panel))),cell(panel.size),cell(panel.name),right(decimal(instances,0)),
+        right(units(left,paired)),right(units(left*risk.layers,paired*risk.layers))]);
+    }).join('');
+    const flow=`<ol>${route(production.route).map(step=>`<li>${escape(step)}</li>`).join('')}</ol>`;
+    return {ready:true,notes:[],document:sheet('Ficha de corte',`${risk.name} · ${state.name}`,
+      (draft?'<p class="notice">Prévia de planejamento. Confira o encaixe antes de encaminhar ao corte.</p>':'')+
+      section('Solicitação e enfesto',identity+note('Instruções para o corte',production.notes))+
+      section('Composição da grade',table(['Modelo','Tamanho','Peças pedidas / camada','Peças pedidas no enfesto','Peças completas previstas neste risco'],grade)+
+        '<p class="help">As peças completas dependem dos componentes disponíveis neste risco. Consulte a quantidade de cada molde abaixo.</p>')+
+      section('Moldes a cortar',table(['Desenho','Modelo','Tamanho','Molde','Repetições no risco','Componentes / camada','Componentes no enfesto'],components)+
+        '<p class="help">Desenhos em escala ilustrativa. E = esquerdo. D = direito.</p>')+section('Sequência de produção',flow))};
+  }
+
+  globalThis.CutSheets={cost,cut,photoSource,route};
+})();
+</script>
   <script>
 (() => {
   const C = CutCore;
@@ -3109,7 +3290,7 @@ main { scroll-margin-top: 80px; }
     html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Enfesto e mesa</h2>${button('+ Risco','risk-new','','small')}</div>
       ${fields||'<p class="section-empty">Crie um risco neste cenário para definir o tecido e as camadas.</p>'}
       ${r&&presets.length?field('Aplicar enfesto cadastrado','spread-select','',{choices:[['','Selecione um cadastro'],...presets.map(item=>[item.id,item.name])] }):''}
-      <div class="setup-actions">${r?button('Editar enfesto','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}${button('Salvar configuração','spread-save','','small')}</div>
+      <div class="setup-actions">${r?button('Planejar corte','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}${button('Salvar configuração','spread-save','','small')}</div>
       <p class="section-caption secondary">${summary} · até ${state.maxLayers} camadas</p></div>`);
   }
 
@@ -3120,7 +3301,7 @@ main { scroll-margin-top: 80px; }
     const pending=new Set(importFiles?[]:modelsToUpdate().map(model=>model.id));
     const first=(importFiles?null:entries.find(model=>!attached.has(model.id)))??entries[0];
     const choices=entries.map(model=>[
-      model.id,`${model.name} · ${model.panels.length?countLabel(model.panels.length,'molde','moldes'):'sem moldes'}${attached.has(model.id)?' · Já no projeto':''}`
+      model.id,`${model.technical?.code?model.technical.code+' · ':''}${model.name} · ${model.panels.length?countLabel(model.panels.length,'molde','moldes'):'sem moldes'}${attached.has(model.id)?' · Já no projeto':''}`
     ]);
     const actionLabel=id=>{
       if(importFiles)return 'Escolher arquivos';
@@ -3159,6 +3340,7 @@ main { scroll-margin-top: 80px; }
       return;
     }
     model.name=record.name;
+    if(record.technical)model.technical=C.clone(record.technical);
     const references=new Map(state.panels.filter(p=>C.modelOf(p)===model.id&&p.templateId).map(p=>[p.templateId,p.id]));
     for(const template of record.panels)if(!references.has(template.id))references.set(template.id,C.id('molde'));
     const added=record.panels.filter(template=>replacePanels.has(template.id)||!state.panels.some(p=>p.id===references.get(template.id)));
@@ -3189,11 +3371,47 @@ main { scroll-margin-top: 80px; }
 
   const backToModel=(id,use)=>({label:'Voltar ao modelo',open:()=>openCatalogModel(id,use)});
 
+  const technicalFields=[
+    ['code','Código do modelo',40],['category','Categoria',70],['collection','Coleção',70],
+    ['revision','Versão',30],['color','Cor ou variante',70],['sampleSize','Tamanho piloto',30],['fiber','Composição do tecido',160]
+  ];
+
+  function modalTextArea(label,name,value,max=500,rows=3){
+    return `<label class="field"><span>${encode(label)}</span><textarea name="${name}" rows="${rows}" maxlength="${max}">${encode(value)}</textarea></label>`;
+  }
+
+  async function modelPhoto(file){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Use fotos JPG, PNG ou WebP de até 12 MB cada.');
+    let image;
+    try{image=await createImageBitmap(file);}catch{throw Error(`Não foi possível abrir a foto ${file.name}.`);}
+    try{
+      const canvas=document.createElement('canvas'),context=canvas.getContext('2d');
+      for(const size of [960,720,540,360]){
+        const scale=Math.min(1,size/Math.max(image.width,image.height));
+        canvas.width=Math.max(1,Math.round(image.width*scale));
+        canvas.height=Math.max(1,Math.round(image.height*scale));
+        context.fillStyle='#ffffff';context.fillRect(0,0,canvas.width,canvas.height);
+        context.drawImage(image,0,0,canvas.width,canvas.height);
+        const data=canvas.toDataURL('image/jpeg',.82);
+        if(CutSheets.photoSource(data))return {data,label:file.name.replace(/\.[^.]+$/,'').slice(0,55)};
+      }
+      throw Error(`Não foi possível preparar a foto ${file.name}.`);
+    }finally{image.close();}
+  }
+
   function modelModal(record,use=false,notice){
     const id=record?.id??C.id('modelo-cat');
     const modelKey=item=>JSON.stringify([id,item,use]);
     const scopeData=`data-model="${encode(id)}" data-use="${use}"`;
     const nameField=modalField('Nome do modelo','name',record?.name||'',{required:true,max:80});
+    const technical=record?.technical??{};
+    const details=`<div class="model-profile"><div class="field-grid three">${nameField}
+      ${technicalFields.map(([key,label,max])=>modalField(label,'tech-'+key,technical[key]||'',{max})).join('')}</div>
+      <div class="field-grid two">${modalTextArea('Descrição técnica','tech-description',technical.description,650)}${modalTextArea('Observações do modelo','tech-notes',technical.notes,650)}</div></div>`;
+    const photos=(Array.isArray(record?.photos)?record.photos:[]).filter(photo=>CutSheets.photoSource(photo?.data)).slice(0,3);
+    const gallery=photos.length?`<div class="model-photos">${photos.map((photo,index)=>`<figure><img src="${photo.data}" alt="Foto ${index+1} da peça"><figcaption>
+      <span>${encode(photo.label||'Foto '+(index+1))}</span><label><input type="checkbox" name="removePhoto${index}"> Remover</label></figcaption></figure>`).join('')}</div>`:'';
+    const imageForm=`<section class="register-section"><h3>Fotos da peça</h3>${gallery}<label class="field"><span>Adicionar fotos</span><input type="file" id="model-photos" accept="image/jpeg,image/png,image/webp" multiple></label><p class="secondary">Até 3 fotos por modelo. Use JPG, PNG ou WebP.</p></section>`;
     const rows=record?.panels.map(p=>registerRow(p.id,`${p.name} · ${p.size}`,p.grainConfirmed?'Fio confirmado':'Fio a confirmar',
       button('Editar','global-panel-edit',modelKey(p.id),'small')+
       button('Exportar','global-panel-export',modelKey(p.id),'small')+button('Excluir','global-panel-delete',modelKey(p.id),'small danger'))).join('')??'';
@@ -3204,10 +3422,23 @@ main { scroll-margin-top: 80px; }
       button('Excluir','global-grade-delete',modelKey(file.name),'small danger'))).join('')??'';
     const graduationFiles=exports?tableForItems('model-exports','Arquivos de graduação','',exports,'').replace('data-batch-scope="model-exports"',`data-batch-scope="model-exports" ${scopeData}`):'';
     const actions=record&&use?`<div class="inline-actions">${button('Trazer moldes novos para o projeto','model-sync',id,'small')}${button('Remover modelo do projeto','model-remove-local',state.models.find(m=>m.catalogId===id)?.id??'','small danger',!state.models.some(m=>m.catalogId===id))}</div>`:'';
-    modal(record?.name??'Criar modelo',nameField+moldes+graduationFiles+actions,'Salvar modelo',f=>{
+    modal(record?.name??'Criar modelo',details+imageForm+moldes+graduationFiles+actions,'Salvar modelo',async f=>{
       const name=requiredText(f.name,'o nome do modelo');
       requireUnique('models',name,id);
-      const model={id,name,panels:record?.panels??[],exports:record?.exports??[]};
+      const keys=[...technicalFields.map(([key])=>key),'description','notes'];
+      const technical=Object.fromEntries(keys.map(key=>[key,String(f['tech-'+key]??'').trim()]));
+      if(technical.code&&currentCatalog().models.some(item=>item.id!==id&&CutCatalog.fold(item.technical?.code??'')===CutCatalog.fold(technical.code)))throw Error('Já existe um modelo com este código.');
+      const retained=photos.filter((_,index)=>!f['removePhoto'+index]);
+      const files=[...$('#model-photos').files];
+      if(retained.length+files.length>3)throw Error('Mantenha até três fotos por modelo.');
+      const submit=$('#dialog-form button[type=submit]');
+      if(files.length){
+        submit.disabled=true;
+        try{for(const file of files)retained.push(await modelPhoto(file));}
+        finally{submit.disabled=false;}
+        if(!submit.isConnected||!dialog.open)return false;
+      }
+      const model={...record,id,name,technical,photos:retained,panels:record?.panels??[],exports:record?.exports??[]};
       return saveCatalog(c=>CutCatalog.replace(c,'models',model),'models',(message,canNavigate)=>{
         if(use&&!state.models.some(m=>m.catalogId===id))attachModel(model);
         if(canNavigate)modelModal(model,use,message);
@@ -3303,13 +3534,41 @@ main { scroll-margin-top: 80px; }
 
   function previewRiskPrint() {
     const report=CutPrint.makeSheet(state,active(),risk());
+    previewPrint('Imprimir risco',report,report.ready?'A4 em paisagem. Use tamanho real (100%) e desative cabeçalhos e rodapés do navegador.':'Corrija os pontos indicados para liberar a impressão.');
+  }
+
+  function previewPrint(title,report,description,{actions='',back}={}){
     const issues=report.notes.length?`<ul class="print-issues warning-text">${report.notes.map(note=>`<li>${encode(note)}</li>`).join('')}</ul>`:'';
-    const frame=report.document?'<iframe title="Prévia do risco em uma folha A4" class="print-preview" id="risk-print-preview"></iframe>':'';
-    modal('Imprimir risco',`<div class="print-actions">${button('Imprimir / Salvar PDF','send-risk-print','','main',true)}<span class="secondary">${report.ready?'A4 em paisagem. Use tamanho real (100%) e desative cabeçalhos e rodapés do navegador.':'Corrija os pontos indicados para liberar a impressão.'}</span></div>${issues}${frame}`, '', null, true);
+    const frame=report.document?`<iframe title="Prévia de ${encode(title)}" class="print-preview" id="risk-print-preview"></iframe>`:'';
+    modal(title,`<div class="print-actions">${button('Imprimir / Salvar PDF','send-risk-print','','main',true)}${actions}<span class="secondary">${encode(description)}</span></div>${issues}${frame}`, '', null, true,{back});
     if(!report.document)return;
     const preview=$('#risk-print-preview'), trigger=$('[data-action="send-risk-print"]');
     preview.addEventListener('load',()=>{trigger.disabled=!report.ready;},{once:true});
     preview.srcdoc=report.document;
+  }
+
+  function previewCutSheet(){
+    const target=risk();
+    previewPrint('Ficha de corte',CutSheets.cut(state,currentCatalog(),active(),target),'A4 em retrato.',{
+      actions:target?button('Editar planejamento','risk-edit','','small'):''
+    });
+  }
+
+  function pickCostSheet(id){
+    const models=state.models;
+    if(id||models.length===1){
+      previewPrint('Ficha de custo por modelo',CutSheets.cost(state,currentCatalog(),active(),id||models[0].id),'A4 em retrato.',{
+        back:models.length>1?{label:'Escolher outro modelo',open:()=>pickCostSheet()}:undefined
+      });
+      return;
+    }
+    if(!models.length){
+      modal('Ficha de custo por modelo',`<p>Adicione um modelo ao projeto para montar a ficha.</p>${button('Adicionar modelo','model-new','','main')}`);
+      return;
+    }
+    modal('Ficha de custo por modelo',modalField('Modelo','costModel',models[0].id,{choices:modelOptions()}),'Abrir ficha',f=>{
+      pickCostSheet(f.costModel);return false;
+    });
   }
 
   function sendRiskPrint() {
@@ -3460,7 +3719,7 @@ main { scroll-margin-top: 80px; }
         <td class="right" data-cost="${encode(line.id)}">${money(C.lineCost(line,a))}</td><td>${icon('Remover '+(line.name||'custo'),'×','cost-remove',line.id,'remove')}</td></tr>`;
     }).join('');
     const serviceOpen=$('#services-by-model')?.open;
-    html('#custos',`<div class="section-head"><h2>Custos da simulação</h2><div class="inline-actions">${button('+ Insumo','cost-new','supply','small')}${button('+ Serviço','cost-new','service','small')}${button('+ Adicional','cost-new','extra','small')}${button('Usar item cadastrado','cost-catalog','','small')}</div></div><div class="cost-layout"><div data-batch-scope="costs">${batchBar('costs',rows)}<div class="table-wrap"><table class="sheet"><thead><tr>${batchHeader(rows)}<th class="description">Descrição</th><th>Tipo</th><th>Cobrança ${help('cobrança','Aplique o valor a cada peça completa, a cada enfesto usado ou uma vez ao lote simulado.')}</th><th>Consumo ${help('consumo de insumo ou serviço','Quantidade usada por peça, enfesto ou lote, conforme a cobrança.')}</th><th>Un.</th><th>Qtd. compra ${help('quantidade de compra','Quantidade que o preço de compra cobre. Para um pacote de 100 etiquetas, informe 100 e o preço do pacote.')}</th><th>Preço (R$)</th><th>Modelo ${help('modelo de aplicação','Escolha um modelo para lançar um custo exclusivo. Use Todos para compartilhar a cobrança.')}</th><th>Tamanho</th><th class="right">Subtotal</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="12" class="empty">Adicione insumos, serviços ou custos adicionais.</td></tr>'}</tbody></table></div></div><aside id="cost-totals" class="totals"></aside></div><div id="model-costs"></div>`);
+    html('#custos',`<div class="section-head"><h2>Custos da simulação</h2><div class="inline-actions">${button('Ficha de custo','cost-sheet','','small main')}${button('+ Insumo','cost-new','supply','small')}${button('+ Serviço','cost-new','service','small')}${button('+ Adicional','cost-new','extra','small')}${button('Usar item cadastrado','cost-catalog','','small')}</div></div><div class="cost-layout"><div data-batch-scope="costs">${batchBar('costs',rows)}<div class="table-wrap"><table class="sheet"><thead><tr>${batchHeader(rows)}<th class="description">Descrição</th><th>Tipo</th><th>Cobrança ${help('cobrança','Aplique o valor a cada peça completa, a cada enfesto usado ou uma vez ao lote simulado.')}</th><th>Consumo ${help('consumo de insumo ou serviço','Quantidade usada por peça, enfesto ou lote, conforme a cobrança.')}</th><th>Un.</th><th>Qtd. compra ${help('quantidade de compra','Quantidade que o preço de compra cobre. Para um pacote de 100 etiquetas, informe 100 e o preço do pacote.')}</th><th>Preço (R$)</th><th>Modelo ${help('modelo de aplicação','Escolha um modelo para lançar um custo exclusivo. Use Todos para compartilhar a cobrança.')}</th><th>Tamanho</th><th class="right">Subtotal</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="12" class="empty">Adicione insumos, serviços ou custos adicionais.</td></tr>'}</tbody></table></div></div><aside id="cost-totals" class="totals"></aside></div><div id="model-costs"></div>`);
     renderTotals(a,serviceOpen);
   }
 
@@ -3478,11 +3737,11 @@ main { scroll-margin-top: 80px; }
       ${note?`<p class="section-caption ${incomplete?'warning-text':'secondary'}">${note}</p>`:''}`);
     if(state.models.length<2||!c.byModel.length){html('#model-costs','');return;}
     const name=id=>encode(C.modelName(state,{model:id}));
-    const costRows=c.byModel.map(model=>`<tr data-model-cost="${encode(model.id)}"><td><strong>${name(model.id)}</strong></td><td class="right">${model.complete}</td><td class="right">${money(model.fabric)}</td><td class="right">${money(model.categories.supply)}</td><td class="right">${money(model.categories.service)}</td><td class="right">${money(model.categories.extra)}</td><td class="right">${money(model.total)}</td><td class="right"><strong>${money(model.perUnit)}</strong></td></tr>`).join('');
+    const costRows=c.byModel.map(model=>`<tr data-model-cost="${encode(model.id)}"><td><strong>${name(model.id)}</strong></td><td class="right">${model.complete}</td><td class="right">${money(model.fabric)}</td><td class="right">${money(model.categories.supply)}</td><td class="right">${money(model.categories.service)}</td><td class="right">${money(model.categories.extra)}</td><td class="right">${money(model.total)}</td><td class="right"><strong>${money(model.perUnit)}</strong></td><td>${button('Ficha','cost-sheet',model.id,'small')}</td></tr>`).join('');
     const bases={unit:'Por peça',lay:'Por enfesto',lot:'Por lote'};
     const serviceRows=c.byModel.flatMap(model=>model.lines.filter(row=>row.line.type==='service').map(({line,cost})=>`<tr><td>${name(model.id)}</td><td>${encode(line.name||'Serviço sem nome')}</td><td>${bases[line.basis]}</td><td class="right">${money(cost)}</td></tr>`)).join('');
     html('#model-costs',`<h3>Custos por modelo ${help('rateio por modelo','Tecido e cobranças compartilhadas por enfesto são rateados pela área dos moldes. Cobranças compartilhadas por lote são rateadas pelo número de peças completas.')}</h3>
-      <div class="table-wrap"><table class="sheet"><thead><tr><th>Modelo</th><th class="right">Peças completas</th><th class="right">Tecido</th><th class="right">Insumos</th><th class="right">Serviços</th><th class="right">Adicionais</th><th class="right">Total</th><th class="right">Por peça</th></tr></thead><tbody>${costRows}</tbody></table></div>
+      <div class="table-wrap"><table class="sheet"><thead><tr><th>Modelo</th><th class="right">Peças completas</th><th class="right">Tecido</th><th class="right">Insumos</th><th class="right">Serviços</th><th class="right">Adicionais</th><th class="right">Total</th><th class="right">Por peça</th><th>Ficha</th></tr></thead><tbody>${costRows}</tbody></table></div>
       ${serviceRows?`<details class="foldout" id="services-by-model" ${serviceOpen?'open':''}><summary>Serviços por modelo</summary><div class="table-wrap"><table class="sheet"><thead><tr><th>Modelo</th><th>Serviço</th><th>Cobrança</th><th class="right">Subtotal</th></tr></thead><tbody>${serviceRows}</tbody></table></div></details>`:''}`);
   }
 
@@ -3560,7 +3819,7 @@ main { scroll-margin-top: 80px; }
     const items=[...group.querySelectorAll('[data-batch-item]')];
     for(const item of items){
       const row=item.closest('tr');
-      row.hidden=!searchText(row.cells[1].textContent).includes(query);
+      row.hidden=!searchText(row.cells[1].textContent+' '+(row.dataset.modelCode??'')).includes(query);
       if(row.hidden)item.checked=false;
     }
     const visible=visibleBatchItems(group);
@@ -3591,11 +3850,13 @@ main { scroll-margin-top: 80px; }
       };
       const detail=details[group]();
       const key=pairKey(tab,item.id);
-      return registerRow(item.id,item.name,detail,button('Editar','catalog-edit',key,'small')+button('Excluir do catálogo','catalog-delete',key,'small danger'));
+      const code=tab==='models'?item.technical?.code:'';
+      const row=registerRow(item.id,item.name,code?code+' · '+detail:detail,button('Editar','catalog-edit',key,'small')+button('Excluir do catálogo','catalog-delete',key,'small danger'));
+      return code?row.replace('<tr>',`<tr data-model-code="${encode(code)}">`):row;
     }).join('');
     const title=new Map(catalogTabs).get(tab), singular=catalogLabels.get(tab);
     const empty=rows?`<tr data-catalog-empty hidden><td colspan="4" class="empty">Nenhum cadastro com esse nome.</td></tr>`:'';
-    const search=rows?`<div class="catalog-search"><label class="field"><span>Buscar por nome</span><input type="search" value="${encode(catalogQueries.get(tab)??'')}" data-catalog-search="${tab}"></label><span class="secondary" id="catalog-count" role="status"></span></div>`:'';
+    const search=rows?`<div class="catalog-search"><label class="field"><span>${tab==='models'?'Buscar por nome ou código':'Buscar por nome'}</span><input type="search" value="${encode(catalogQueries.get(tab)??'')}" data-catalog-search="${tab}"></label><span class="secondary" id="catalog-count" role="status"></span></div>`:'';
     modal('Cadastros',`<div class="inline-actions register-tabs">${tabs}</div>${search}${tableForItems('catalog-'+tab,title,button('+ '+singular,'catalog-new',tab,'small main'),rows+empty,'Nenhum item cadastrado.')}`,'',null,true,{notice});
     if(rows)filterCatalog($('[data-catalog-search]'));
     if(!notice)$('[data-action="catalog-list"][aria-pressed="true"]').focus();
@@ -3781,14 +4042,33 @@ main { scroll-margin-top: 80px; }
     },false,{back:backToCatalog('rolls')});
   }
 
+  function productionFields(data={},preset=false){
+    const specific=preset?'':`<div class="field-grid three">
+      ${modalField('Ordem de corte','cut-order',data.order,{max:55})}<label class="field"><span>Data prevista</span><input name="cut-date" type="date" value="${encode(data.date)}"></label>
+      ${modalField('Responsável','cut-owner',data.owner,{max:90})}${modalField('Cor do tecido','cut-color',data.color,{max:70})}
+      ${modalField('Lote do tecido','cut-fabricLot',data.fabricLot,{max:70})}</div>`;
+    return `<section class="register-section production-fields"><h3>${preset?'Padrão para a ficha de corte':'Planejamento do corte'}</h3>
+      ${specific}${modalField('Tipo de enfesto','cut-spreadType',data.spreadType,{max:80})}
+      <div class="field-grid two">${modalTextArea('Sequência de produção','cut-route',CutSheets.route(data.route).join('\n'),1350,5)}
+      ${modalTextArea('Instruções para o corte','cut-notes',data.notes,800,5)}</div>
+      <p class="secondary">Informe uma etapa por linha, na ordem em que será executada.</p></section>`;
+  }
+
+  function readProduction(fields,preset=false){
+    const steps=String(fields['cut-route']??'').split(/\r?\n/).map(step=>step.trim()).filter(Boolean);
+    if(steps.length>16||steps.some(step=>step.length>80))throw Error('Use até 16 etapas com no máximo 80 caracteres por etapa.');
+    const keys=preset?['spreadType','notes']:['order','date','owner','color','fabricLot','spreadType','notes'];
+    return {...Object.fromEntries(keys.map(key=>[key,String(fields['cut-'+key]??'').trim()])),route:CutSheets.route(steps)};
+  }
+
   function editRisk(current,after) {
     const r=current||newRisk();
-    modal(current?'Opções do risco':'Adicionar risco',`<div class="field-grid two">${modalField('Identificação','name',r.name,{required:true})}${modalField('Camadas','layers',r.layers,{num:true})}${modalField('Margem no início (mm)','start',r.start,{num:true})}${modalField('Margem no fim (mm)','end',r.end,{num:true})}${modalField('Retalho reutilizável (m²)','reusable',r.reusable,{num:true})}${current?'':modalField('Tecido','material',r.material,{choices:fabricOptions()})}</div>${current?button('Excluir risco','risk-delete','','small danger'):''}`, 'Salvar risco', f=>{
+    modal(current?'Planejamento do corte':'Adicionar risco',`<div class="field-grid two">${modalField('Identificação','name',r.name,{required:true})}${modalField('Camadas','layers',r.layers,{num:true})}${modalField('Margem no início (mm)','start',r.start,{num:true})}${modalField('Margem no fim (mm)','end',r.end,{num:true})}${modalField('Retalho reutilizável (m²)','reusable',r.reusable,{num:true})}${current?'':modalField('Tecido','material',r.material,{choices:fabricOptions()})}</div>${productionFields(r.production)}${current?button('Excluir risco','risk-delete','','small danger'):''}`, 'Salvar risco', f=>{
       const layers=checked(f.layers,'o número de camadas',1,false,true),start=checked(f.start,'a margem inicial'),end=checked(f.end,'a margem final');
       if(layers>state.maxLayers||(Number.isFinite(state.table)&&start+end>=state.table))throw Error('Revise o limite de camadas e o comprimento útil da mesa.');
       const reusable=checked(f.reusable,'a área reutilizável');
       if(current && reusable>C.assess(state,r).scrap+1e-6)throw Error('A área reutilizável supera o retalho estimado.');
-      Object.assign(r,{name:requiredText(f.name,'o nome do risco'),layers,start,end,reusable});
+      Object.assign(r,{name:requiredText(f.name,'o nome do risco'),layers,start,end,reusable,production:readProduction(f)});
       if(!current){r.material=selectFabric(f.material)?.id??'';r.roll=state.rolls.find(roll=>roll.material===r.material)?.id||'';active().risks.push(r);}
       chooseRisk(r.id);changed();
       if(after){after();return false;}
@@ -3811,7 +4091,7 @@ main { scroll-margin-top: 80px; }
   function editSpread(current,use=false){
     const ref=risk();
     const item=current??{name:'',table:use?state.table:null,maxLayers:use?state.maxLayers:80,
-      layers:use?ref?.layers??1:1,start:use?ref?.start??30:30,end:use?ref?.end??30:30};
+      layers:use?ref?.layers??1:1,start:use?ref?.start??30:30,end:use?ref?.end??30:30,production:use?ref?.production:undefined};
     modal(current?'Editar enfesto':'Cadastrar enfesto',`<div class="field-grid three">
       ${modalField('Nome','name',item.name,{required:true,max:80})}
       ${modalField('Comprimento da mesa','limitMode',item.table==null?'free':'fixed',{choices:[['free','Sem limite'],['fixed','Definir limite físico']]})}
@@ -3820,14 +4100,14 @@ main { scroll-margin-top: 80px; }
       ${modalField('Camadas','layers',item.layers,{num:true})}
       ${modalField('Margem inicial (mm)','start',item.start,{num:true})}
       ${modalField('Margem final (mm)','end',item.end,{num:true})}
-      </div>`,'Salvar enfesto',f=>{
+      </div>${productionFields(item.production,true)}`,'Salvar enfesto',f=>{
       const table=f.limitMode==='free'?null:checked(f.length,'o comprimento da mesa',0.1)*1000;
       const name=requiredText(f.name,'o nome do enfesto'),id=current?.id??C.id('enfesto-cat');
       const maxLayers=checked(f.maxLayers,'o máximo de camadas',1,false,true),layers=checked(f.layers,'as camadas',1,false,true);
       const start=checked(f.start,'a margem inicial'),end=checked(f.end,'a margem final');
       if(maxLayers>10000||layers>maxLayers||table!=null&&start+end>=table)throw Error('Revise as camadas e o comprimento útil da mesa.');
       requireUnique('spreads',name,id);
-      return saveCatalog(c=>CutCatalog.replace(c,'spreads',{id,name,table,maxLayers,layers,start,end}),'spreads');
+      return saveCatalog(c=>CutCatalog.replace(c,'spreads',{id,name,table,maxLayers,layers,start,end,production:readProduction(f,true)}),'spreads');
     },false,{back:backToCatalog('spreads')});
     const form=$('#dialog-form');
     const refresh=()=>{form.elements.namedItem('length').disabled=form.elements.limitMode.value==='free';};
@@ -3845,6 +4125,7 @@ main { scroll-margin-top: 80px; }
     }
     state.table=table;state.maxLayers=maxLayers;
     Object.assign(target,{layers,start,end,spreadId:id});
+    if(template.production)target.production={...target.production,...C.clone(template.production)};
     changed();
   }
 
@@ -4675,6 +4956,7 @@ self.onmessage = ({data}) => {
     import:()=>pickModel(true),
     optimize:openOptimization,'cancel-worker':cancelOptimization,
     'print-risk':previewRiskPrint,'send-risk-print':sendRiskPrint,
+    'cut-sheet':previewCutSheet,'cost-sheet':pickCostSheet,
     'discard-opt':()=>{upcoming=null;render();},
     'apply-opt':()=>{
       if(!upcoming||upcoming.revision!==revision)return;
