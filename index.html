@@ -24,7 +24,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 .grade-tabs{margin-bottom:.8rem}.grade-studio{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:.9rem;align-items:start}.grade-figure{background:#edf5ef;border:1px solid #cbddd3;border-radius:8px;overflow:hidden}.grade-drawing{display:block;width:100%;height:270px;cursor:crosshair;touch-action:manipulation}.grade-drawing circle{cursor:pointer}.grade-measures{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:space-between;padding:.55rem .65rem;background:#f8fbf9;font-size:.78rem;border-top:1px solid #d5e4da}.grade-controls{min-width:0}.grade-controls .field-grid{margin:.45rem 0}.grade-options{margin:.48rem 0}.grade-review{display:grid;gap:.46rem;padding-top:.8rem;margin-top:.8rem;border-top:1px solid var(--line);font-size:.86rem}.grade-review input{accent-color:var(--green)}
 @media(max-width:640px){.grade-studio{grid-template-columns:1fr}.grade-drawing{height:190px}}
 #plot .piece.is-selected>path{stroke-width:2.6}#plot .piece.is-invalid>path{fill:#edc2be;stroke:#ad3b39}#plot-draft{font-weight:650;color:#176b5a}.plot-scroller.dragging #plot .piece{cursor:grabbing}
-.setup-actions,.tray-library{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.setup-actions{margin-top:.8rem}.tray-library{padding:.65rem .68rem;border-top:1px solid var(--line)}.panel-tray .tray-header{align-items:flex-start;flex-wrap:wrap}.panel-tray .tray-header .secondary{font-size:.75rem}.field-label,.metric .metric-label{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;white-space:normal}.help-trigger{display:inline-grid;place-items:center;width:1.15rem;height:1.15rem;padding:0;border:1px solid #a4bdb6;border-radius:50%;background:#f3f9f6;color:#265e50;font:700 .74rem/1 system-ui;vertical-align:middle;flex:none}.help-trigger:hover,.help-trigger:focus-visible{color:#fff;background:#285e51}.context-help{position:fixed;z-index:30;pointer-events:none;width:max-content;max-width:min(18rem,calc(100vw - 16px));padding:.58rem .7rem;border-radius:7px;background:#163c37;color:#fff;font-size:.8rem;line-height:1.4;text-align:left;box-shadow:0 6px 18px #182c3460}.composition-group{margin:.7rem 0;padding:.65rem;border:1px solid var(--line);border-radius:8px}.composition-group legend{font-weight:700;padding:0 .35rem}.composition-group .field-grid{margin-bottom:0}.batch-grain-list{max-height:32vh;overflow:auto}
+.tray-library{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.tray-library{padding:.65rem .68rem;border-top:1px solid var(--line)}.panel-tray .tray-header{align-items:flex-start;flex-wrap:wrap}.panel-tray .tray-header .secondary{font-size:.75rem}.field-label,.metric .metric-label{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;white-space:normal}.help-trigger{display:inline-grid;place-items:center;width:1.15rem;height:1.15rem;padding:0;border:1px solid #a4bdb6;border-radius:50%;background:#f3f9f6;color:#265e50;font:700 .74rem/1 system-ui;vertical-align:middle;flex:none}.help-trigger:hover,.help-trigger:focus-visible{color:#fff;background:#285e51}.context-help{position:fixed;z-index:30;pointer-events:none;width:max-content;max-width:min(18rem,calc(100vw - 16px));padding:.58rem .7rem;border-radius:7px;background:#163c37;color:#fff;font-size:.8rem;line-height:1.4;text-align:left;box-shadow:0 6px 18px #182c3460}.composition-group{margin:.7rem 0;padding:.65rem;border:1px solid var(--line);border-radius:8px}.composition-group legend{font-weight:700;padding:0 .35rem}.composition-group .field-grid{margin-bottom:0}.batch-grain-list{max-height:32vh;overflow:auto}
 .grain-confirm{display:flex;align-items:flex-start;gap:.45rem;margin-top:.75rem;font-size:.83rem;font-weight:600}.grain-confirm input{flex:none;margin-top:.14rem}.batch-grain-list .thumb{min-width:48px;width:48px;height:34px}.batch-grain-list .thumb svg{width:42px;height:29px}@media(max-width:500px){.setup-grid .field-grid,.composition-group .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.setup-grid .section-head,.costs .section-head{flex-wrap:wrap}.work-head{align-items:flex-start;flex-direction:column}.metric em{display:block;margin-left:0}}
 .print-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.65rem}
 .print-preview{display:block;width:100%;height:auto;aspect-ratio:276/188;border:1px solid var(--line);border-radius:7px;background:#fff}
@@ -66,7 +66,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 .account-actions { position: absolute; top: calc(100% + .4rem); right: 0; display: grid; min-width: 118px; gap: .35rem; padding: .45rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
 .account-actions .button { justify-content: flex-start; }
 #sheets-menu .account-actions { min-width: 155px; }
-#shipments-card { margin: 1rem 0; }
+#shipments-card { margin: 0 0 .8rem; }
 .shipment-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: .45rem 1rem; margin: .65rem 0; }
 .shipment-metrics dt { color: var(--muted); font-size: .8rem; }
 .shipment-metrics dd { margin: .18rem 0 .3rem; font-weight: 700; }
@@ -83,7 +83,10 @@ main { scroll-margin-top: 80px; }
 .section-caption { margin-top: .55rem; font-size: .8rem; }
 .section-empty { padding: .75rem .85rem; border: 1px dashed #bccfc6; border-radius: 8px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 .section-empty .button { margin-top: .55rem; }
-.setup-grid { align-items: start; }
+.setup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: .75rem; margin-bottom: .65rem; }
+.setup-grid .card-content { padding: .85rem 1rem; }
+.setup-grid .section-head { margin-bottom: .55rem; }
+.setup-grid .color-layers .field-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,7.5rem),1fr)); }
 .material-specs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .5rem; margin: .78rem 0 0; }
 .material-specs div { min-width: 0; padding: .58rem .63rem; background: #f3f7f4; border-radius: 7px; }
 .material-specs dt { font-size: .76rem; color: var(--muted); }
@@ -116,6 +119,9 @@ main { scroll-margin-top: 80px; }
   .masthead nav { order: 3; display: flex; width: 100%; overflow: auto; }
   main,section { scroll-margin-top: 108px; }
   .material-specs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 760px) {
+  .setup-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media(max-width: 600px) {
   .mast-actions { gap: .32rem; }
@@ -2343,7 +2349,7 @@ main { scroll-margin-top: 80px; }
     const prior=data.catalog??{};
     if(prior.global)return {...data,catalog:{...empty(),...prior,costs:(prior.costs??[]).map(reusableCost)}};
     let catalog=empty();
-    const fabrics=new Map(),costs=new Map(),modelIds=new Map(),spreads=new Map(),rolls=new Map();
+    const fabrics=new Map(),costs=new Map(),modelIds=new Map(),rolls=new Map();
     for(const item of prior.materials??[]){
       const match=catalog.materials.find(row=>fold(row.name)===fold(item.name));
       fabrics.set(item.id,match?.id??item.id);
@@ -2399,16 +2405,6 @@ main { scroll-margin-top: 80px; }
         const exports=(project.gradingExports??[]).filter(entry=>entry.name?.startsWith(model.name+' - grade '));
         saved.exports=[...new Map([...saved.exports,...exports].map(entry=>[entry.name,entry])).values()];
         catalog=replace(catalog,'models',saved);
-      }
-      for(const item of project.scenarios.flatMap(scenario=>scenario.risks)){
-        const table=project.table??null,maxLayers=project.maxLayers??80;
-        if(table==null&&maxLayers===80&&item.layers===1&&item.start===30&&item.end===30)continue;
-        const key=JSON.stringify([table,maxLayers,item.layers,item.start,item.end]);
-        if(!spreads.has(key)){
-          const record={id:C.id('enfesto-cat'),name:`${project.name} · ${item.name}`,table,maxLayers,layers:item.layers,start:item.start,end:item.end};
-          spreads.set(key,record.id);
-          catalog=replace(catalog,'spreads',record);
-        }
       }
       return project;
     });
@@ -2977,7 +2973,7 @@ main { scroll-margin-top: 80px; }
   let cloud, cloudUser, workspace=null, remoteRevision=0, queued=Promise.resolve();
   let draft=null, recoveryDraft=null, lastSaved=null, cloudConflict=false, opening=false;
   let catalogSaving=false, dialogBack=null, lastCatalogTab='materials';
-  const catalogQueries=new Map(), catalogLabels=new Map([['materials','Tecido'],['spreads','Enfesto'],['models','Modelo'],['supply','Insumo'],['service','Serviço'],['extra','Adicional']]);
+  const catalogQueries=new Map(), catalogLabels=new Map([['materials','Tecido'],['models','Modelo'],['supply','Insumo'],['service','Serviço'],['extra','Adicional']]);
   let blankProjectId=null;
   const plot = $('#plot'), dialog = $('#dialog');
   const tooltip=document.createElement('div');
@@ -3097,7 +3093,7 @@ main { scroll-margin-top: 80px; }
 
 
   const currentCatalog=()=>workspace?.catalog??CutCatalog.empty();
-  const catalogTabs=[['materials','Tecidos'],['spreads','Enfestos'],['models','Modelos'],['supply','Insumos'],['service','Serviços'],['extra','Adicionais']];
+  const catalogTabs=[['materials','Tecidos'],['models','Modelos'],['supply','Insumos'],['service','Serviços'],['extra','Adicionais']];
 
   const costKinds=[['supply','Insumo'],['service','Serviço'],['extra','Adicional']];
   const costBases=[['unit','Por peça'],['lay','Por enfesto'],['lot','Por lote']];
@@ -3452,13 +3448,11 @@ main { scroll-margin-top: 80px; }
     const fields=r?`<div class="field-grid two">${field('Enfesto / risco','risk-select',r.id,{choices:active().risks.map(row=>[row.id,row.name])})}${field('Tecido do risco','risk.material',r.material??'',{choices:fabricOptions()})}</div>`:'';
     const layers=!r?'':groups.length?`<fieldset class="color-layers"><legend>Camadas por cor ou estampa</legend><div class="field-grid three">${groups.map(({key,variant},index)=>field(encode(variant),'risk-color.'+index,r.colorLayers?.[key]??0,{num:true,min:0,int:true})).join('')}</div><p class="section-caption">Total de camadas · <strong id="color-layer-total">${r.layers}</strong></p></fieldset>`
       :field('Camadas do enfesto','risk.layers',r.layers,{num:true,min:1,int:true});
-    const presets=currentCatalog().spreads;
     const summary=state.table==null?'Mesa sem limite':`Mesa de ${figure(state.table/1000,'m')}`;
-    html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Enfesto e mesa</h2>${button('+ Risco','risk-new','','small')}</div>
-      ${fields||'<p class="section-empty">Crie um risco neste cenário para definir o tecido e as camadas.</p>'}
+    html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Enfesto e mesa</h2><div class="inline-actions">
+      ${button('Planejar corte','risk-edit','','small')}${button('Limites da mesa','limits','','small')}</div></div>
+      ${fields||'<p class="section-empty">Use Planejar corte para definir o tecido e as camadas deste cenário.</p>'}
       ${layers}
-      ${r&&presets.length?field('Aplicar enfesto cadastrado','spread-select','',{choices:[['','Selecione um cadastro'],...presets.map(item=>[item.id,item.name])] }):''}
-      <div class="setup-actions">${r?button('Planejar corte','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}${button('Salvar configuração','spread-save','','small')}</div>
       <p class="section-caption secondary">${summary} · até ${state.maxLayers} camadas</p></div>`);
   }
 
@@ -4103,7 +4097,7 @@ main { scroll-margin-top: 80px; }
     updateChoices(itemId,size);
   }
 
-  const catalogCollection=tab=>['materials','models','spreads'].includes(tab)?tab:'costs';
+  const catalogCollection=tab=>['materials','models'].includes(tab)?tab:'costs';
   const pairKey=(tab,id)=>JSON.stringify([tab,id]);
   const batchHeader=available=>`<th class="batch-cell"><input type="checkbox" data-batch-all aria-label="Selecionar todos" ${available?'':'disabled'}></th>`;
   const batchCell=(id,name)=>`<td class="batch-cell"><input type="checkbox" data-batch-item value="${encode(id)}" aria-label="Selecionar ${encode(name)}"></td>`;
@@ -4186,7 +4180,6 @@ main { scroll-margin-top: 80px; }
           const patterns=item.panels??[], sizes=new Set(patterns.map(panel=>panel.size)).size;
           return patterns.length?`${patterns.length} ${patterns.length===1?'molde':'moldes'} · ${sizes} ${sizes===1?'tamanho':'tamanhos'}`:'Sem moldes';
         },
-        spreads:()=>`${item.table==null?'Mesa sem limite':figure(item.table/1000,'m')} · ${item.layers} camada(s)`,
         costs:()=>{
           if(item.type!=='supply')return `${new Map(costBases).get(item.basis)||'Por peça'} · ${price}${item.category?' · '+item.category:''}`;
           const rate=C.purchaseCost(1,item.pack,item.price);
@@ -4244,7 +4237,6 @@ main { scroll-margin-top: 80px; }
   function catalogItemEditor(tab,current,use=false){
     if(tab==='materials')return editMaterial(current,true);
     if(tab==='models')return modelModal(current);
-    if(tab==='spreads')return editSpread(current);
     if(tab==='supply')return editSupply(current);
     const item=current||{id:C.id('catalogo-custo'),type:tab,name:'',basis:tab==='extra'?'lot':'unit',amount:1,unit:'un.',pack:1,price:null};
     const kind=catalogLabels.get(tab).toLocaleLowerCase('pt-BR');
@@ -4406,29 +4398,30 @@ main { scroll-margin-top: 80px; }
   }
 
 
-  function productionFields(data={},preset=false,withColors=false){
-    const specific=preset?'':`<div class="field-grid three">
+  function productionFields(data={},withColors=false){
+    const specific=`<div class="field-grid three">
       ${modalField('Ordem de corte','cut-order',data.order,{max:55})}<label class="field"><span>Data prevista</span><input name="cut-date" type="date" value="${encode(data.date)}"></label>
       ${modalField('Responsável','cut-owner',data.owner,{max:90})}${withColors?'':modalField('Cor do tecido','cut-color',data.color,{max:70})}
       ${modalField('Lote do tecido','cut-fabricLot',data.fabricLot,{max:70})}</div>`;
-    return `<section class="register-section production-fields"><h3>${preset?'Padrão para a ficha de corte':'Planejamento do corte'}</h3>
+    return `<section class="register-section production-fields"><h3>Informações do corte</h3>
       ${specific}${modalField('Tipo de enfesto','cut-spreadType',data.spreadType,{max:80})}
       <div class="field-grid two">${modalTextArea('Sequência de produção','cut-route',CutSheets.route(data.route).join('\n'),1350,5)}
       ${modalTextArea('Instruções para o corte','cut-notes',data.notes,800,5)}</div>
       <p class="secondary">Informe uma etapa por linha, na ordem em que será executada.</p></section>`;
   }
 
-  function readProduction(fields,preset=false){
+  function readProduction(fields){
     const steps=String(fields['cut-route']??'').split(/\r?\n/).map(step=>step.trim()).filter(Boolean);
     if(steps.length>16||steps.some(step=>step.length>80))throw Error('Use até 16 etapas com no máximo 80 caracteres por etapa.');
-    const keys=preset?['spreadType','notes']:['order','date','owner','color','fabricLot','spreadType','notes'];
+    const keys=['order','date','owner','color','fabricLot','spreadType','notes'];
     return {...Object.fromEntries(keys.map(key=>[key,String(fields['cut-'+key]??'').trim()])),route:CutSheets.route(steps)};
   }
 
   function editRisk(current,after) {
     const r=current||newRisk();
     const withColors=Boolean(r.colorLayers);
-    modal(current?'Planejamento do corte':'Adicionar risco',`<div class="field-grid two">${modalField('Identificação','name',r.name,{required:true})}${withColors?'':modalField('Camadas do enfesto','layers',r.layers,{num:true})}${modalField('Margem no início (mm)','start',r.start,{num:true})}${modalField('Margem no fim (mm)','end',r.end,{num:true})}${modalField('Retalho reutilizável (m²)','reusable',r.reusable,{num:true})}${current?'':modalField('Tecido','material',r.material,{choices:fabricOptions()})}</div>${productionFields(r.production,false,withColors)}${current?button('Excluir risco','risk-delete','','small danger'):''}`, 'Salvar risco', f=>{
+    const actions=current?`<div class="inline-actions">${button('Planejar outro corte','risk-plan-new','','small')}${button('Excluir risco','risk-delete','','small danger')}</div>`:'';
+    modal('Planejar corte',`<div class="field-grid two">${modalField('Identificação','name',r.name,{required:true})}${withColors?'':modalField('Camadas do enfesto','layers',r.layers,{num:true})}${modalField('Margem no início (mm)','start',r.start,{num:true})}${modalField('Margem no fim (mm)','end',r.end,{num:true})}${modalField('Retalho reutilizável (m²)','reusable',r.reusable,{num:true})}${current?'':modalField('Tecido','material',r.material,{choices:fabricOptions()})}</div>${productionFields(r.production,withColors)}${actions}`, 'Salvar planejamento', f=>{
       const layers=withColors?r.layers:checked(f.layers,'o número de camadas',1,false,true),start=checked(f.start,'a margem inicial'),end=checked(f.end,'a margem final');
       if(layers>state.maxLayers||(Number.isFinite(state.table)&&start+end>=state.table))throw Error('Revise o limite de camadas e o comprimento útil da mesa.');
       const reusable=checked(f.reusable,'a área reutilizável');
@@ -4439,7 +4432,7 @@ main { scroll-margin-top: 80px; }
       if(!current){r.material=selectFabric(f.material)?.id??'';active().risks.push(r);C.syncSpreadLayers(active());}
       chooseRisk(r.id);changed();
       if(after){after();return false;}
-    });
+    },false,{back:!current&&risk()?{label:'Voltar ao corte atual',open:()=>editRisk(risk())}:undefined});
   }
 
   function editLimits(){
@@ -4460,52 +4453,6 @@ main { scroll-margin-top: 80px; }
     for(const scenario of state.scenarios)for(const target of scenario.risks){
       if(target.generalLayers>maxLayers)target.generalLayers=maxLayers;
     }
-  }
-
-  function editSpread(current,use=false){
-    const ref=risk();
-    const item=current??{name:'',table:use?state.table:null,maxLayers:use?state.maxLayers:500,
-      layers:use?ref?.generalLayers??ref?.layers??1:1,start:use?ref?.start??30:30,end:use?ref?.end??30:30,production:use?ref?.production:undefined};
-    modal(current?'Editar enfesto':'Cadastrar enfesto',`<div class="field-grid three">
-      ${modalField('Nome','name',item.name,{required:true,max:80})}
-      ${modalField('Comprimento da mesa','limitMode',item.table==null?'free':'fixed',{choices:[['free','Sem limite'],['fixed','Definir limite físico']]})}
-      ${modalField('Comprimento máximo (m)','length',item.table==null?'':item.table/1000,{num:true})}
-      ${modalField('Máximo de camadas','maxLayers',item.maxLayers,{num:true})}
-      ${modalField('Camadas','layers',item.layers,{num:true})}
-      ${modalField('Margem inicial (mm)','start',item.start,{num:true})}
-      ${modalField('Margem final (mm)','end',item.end,{num:true})}
-      </div>${productionFields(item.production,true)}`,'Salvar enfesto',f=>{
-      const table=f.limitMode==='free'?null:checked(f.length,'o comprimento da mesa',0.1)*1000;
-      const name=requiredText(f.name,'o nome do enfesto'),id=current?.id??C.id('enfesto-cat');
-      const maxLayers=checked(f.maxLayers,'o máximo de camadas',1,false,true),layers=checked(f.layers,'as camadas',1,false,true);
-      const start=checked(f.start,'a margem inicial'),end=checked(f.end,'a margem final');
-      if(maxLayers>10000||layers>maxLayers||table!=null&&start+end>=table)throw Error('Revise as camadas e o comprimento útil da mesa.');
-      requireUnique('spreads',name,id);
-      return saveCatalog(c=>CutCatalog.replace(c,'spreads',{id,name,table,maxLayers,layers,start,end,production:readProduction(f,true)}),'spreads');
-    },false,{back:backToCatalog('spreads')});
-    const form=$('#dialog-form');
-    const refresh=()=>{form.elements.namedItem('length').disabled=form.elements.limitMode.value==='free';};
-    form.elements.limitMode.onchange=refresh;refresh();
-  }
-
-  function applySpread(id){
-    if(!id)return;
-    const template=currentCatalog().spreads.find(item=>item.id===id),target=risk();
-    if(!template||!target)return;
-    const {table,maxLayers,layers,start,end}=template;
-    const other=state.scenarios.flatMap(s=>s.risks).filter(ref=>ref!==target);
-    if(other.some(r=>r.layers>maxLayers||table!=null&&r.start+r.end>=table)){
-      renderSettings();throw Error('O limite do enfesto não comporta os outros riscos deste projeto.');
-    }
-    if(target.colorLayers&&target.layers>maxLayers){
-      renderSettings();throw Error('O limite do enfesto não comporta as camadas por cor deste risco.');
-    }
-    setTableLimits(table,maxLayers);
-    Object.assign(target,{start,end,spreadId:id});
-    if(target.colorLayers)target.generalLayers=layers;
-    else target.layers=layers;
-    if(template.production)target.production={...target.production,...C.clone(template.production)};
-    changed();
   }
 
   function chooseRisk(key) {state.selectedRisk=key;materialId=risk()?.material||materialId;selected=null;undo=[];upcoming=null;fitDesk=false;currentDeskKey='';$('#plot-scroller').scrollLeft=0;}
@@ -4881,7 +4828,7 @@ main { scroll-margin-top: 80px; }
       return registerRow(key,r.name,s.name,button('Abrir','manage-open-risk',key,'small'));
     })).join('');
     modal('Cenários e riscos',tableForItems('scenarios','Cenários',button('+ Cenário','scenario-blank','','small'),scenarios,'Nenhum cenário.')
-      +tableForItems('risks','Riscos',button('+ Enfesto','risk-new','','small'),risks,'Nenhum risco cadastrado.'),'',null,true);
+      +tableForItems('risks','Riscos','',risks,'Nenhum risco cadastrado.'),'',null,true);
   }
 
   function deleteScenarios(ids){
@@ -5210,7 +5157,6 @@ self.onmessage = ({data}) => {
     try {
       const [kind, sub, prop]=key.split('.');
       if(kind==='material-select'){activateFabric(selectFabric(el.value));return;}
-      if(kind==='spread-select'){applySpread(el.value);return;}
       if(kind==='risk-select'){chooseRisk(el.value);changed();return;}
       const validation=el.dataset.min;
       const label=el.getAttribute('aria-label')||el.previousElementSibling?.querySelector('label')?.textContent||el.previousElementSibling?.textContent||'o valor';
@@ -5315,9 +5261,8 @@ self.onmessage = ({data}) => {
     },
     'global-panel-edit':key=>{const [id,panel,use]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)panelModal(record.panels.find(p=>p.id===panel),false,record,use);},
     'global-panel-export':key=>{const [id,panel,use]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)exportPanelDialog(panel,record,use);},
-    'spread-save':()=>editSpread(null,true),
     limits:editLimits,
-    'risk-edit':()=>editRisk(risk()),'risk-new':()=>editRisk(null),
+    'risk-edit':()=>editRisk(risk()),'risk-plan-new':()=>editRisk(null),
     'risk-delete':()=>{const r=risk();if(r)deleteRisks(pairKey(active().id,r.id));},
     'select-scenario':key=>{state.active=key;chooseRisk(active().risks[0]?.id);changed();},
     'scenario-new':()=>scenarioEditor('duplicate'),'scenario-blank':()=>scenarioEditor('create'),'scenario-edit':()=>scenarioEditor('edit'),
