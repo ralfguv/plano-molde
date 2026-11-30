@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#152b30">
-  <title>Encaixe · Simulação de corte e custos</title>
+  <title>Plano Molde · Simulação de corte e custos</title>
   <style>
 :root{color-scheme:light;--ink:#1b3036;--muted:#52676d;--line:#dbe4e3;--paper:#fff;--bg:#eff3f1;--green:#176b5a;--green-dark:#145448;--nav:#152b30;--soft:#e9f3ee;--amber:#8e4c15;--red:#a63c3b;--shadow:0 1px 2px #102e2b0b;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);min-width:310px}button,input,select,textarea{font:inherit}button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #57998e;outline-offset:2px}a{color:inherit;text-decoration:none}p{margin:0}h1,h2,h3{margin:0;letter-spacing:-.035em}h2{font-size:1.27rem}h3{font-size:1rem}small,.secondary{font-size:.84rem;color:var(--muted)}.mono{font-variant-numeric:tabular-nums}.hidden{display:none!important}.right{text-align:right}.warning-text{color:var(--amber)}.negative{color:var(--red)}
@@ -36,18 +36,37 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 .register-links{margin-top:.8rem}.register-links a{text-decoration:none}
 .batch-toolbar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.55rem 0}.batch-toolbar label{display:inline-flex;align-items:center;gap:.35rem;font-size:.82rem;font-weight:600}.sheet .batch-cell{width:2.1rem;text-align:center;padding-inline:.42rem}.batch-cell input,.batch-toolbar input{accent-color:#285e51}.batch-preview{max-height:10rem;overflow:auto;padding-left:1.3rem;margin:0 0 .7rem}.export-grade{margin-top:.85rem}
 .cost-layout [data-batch-scope]{min-width:0}.cost-layout .sheet .batch-cell input{min-width:0}
+[hidden] { display: none !important; }
+.entry { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.entry-card { width: min(100%, 420px); padding: 30px; }
+.entry-card h1 { margin: 0 0 12px; }
+.entry-card form { display: grid; gap: 14px; }
+.entry-card form .button { justify-self: start; }
 </style>
 </head>
 <body>
+  <section class="entry" id="entry" aria-labelledby="entry-title">
+    <div class="card entry-card">
+      <h1 id="entry-title">Plano Molde</h1>
+      <p id="entry-status" role="status">Abrindo o Plano Molde…</p>
+      <form id="login" hidden>
+        <label class="field"><span>E-mail</span><input type="email" name="email" autocomplete="username" required></label>
+        <label class="field"><span>Senha</span><input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="button main" type="submit">Entrar</button>
+      </form>
+      <div class="inline-actions" id="entry-retry" hidden><button class="button" data-action="retry-entry">Tentar novamente</button><button class="button" data-action="sign-out">Sair</button></div>
+    </div>
+  </section>
+  <div id="workspace" hidden>
   <header class="masthead">
-    <a class="brand" href="#projeto"><span class="brand-mark" aria-hidden="true">▦</span><span>Encaixe</span></a>
+    <a class="brand" href="#projeto"><span class="brand-mark" aria-hidden="true">▦</span><span>Plano Molde</span></a>
     <nav aria-label="Seções"><a href="#tecidos">Tecido e rolo</a><a href="#mesa">Mesa de corte</a><a href="#custos">Custos</a></nav>
-    <div class="mast-actions"><span id="save-state" role="status">Salvamento local</span><button class="head-secondary" data-action="data-files">Dados</button><button class="head-secondary" data-action="project-list">Projetos</button><button class="head-secondary" data-action="catalog-list" data-value="materials">Cadastros</button><button class="head-primary" data-action="save">Salvar projeto</button></div>
+    <div class="mast-actions"><span id="save-state" role="status"></span><button class="head-secondary" data-action="backup">Backup</button><button class="head-secondary" data-action="project-list">Projetos</button><button class="head-secondary" data-action="catalog-list" data-value="materials">Cadastros</button><button class="head-primary" data-action="save">Salvar projeto</button><button class="head-secondary" data-action="sign-out">Sair</button></div>
   </header>
   <main id="projeto">
     <div class="hero">
       <div><div class="hero-top"><span id="project-kind"></span></div><h1>Simulação de corte e custos</h1><button class="project-name" data-action="project-edit" id="project-name" title="Editar nome do projeto"></button></div>
-      <div class="hero-actions"><button class="button soft" data-action="demo">Carregar exemplo</button><button class="button" data-action="new-project">Novo projeto</button></div>
+      <div class="hero-actions"><button class="button" data-action="new-project">Novo projeto</button></div>
     </div>
     <section id="tecidos" class="setup-grid" aria-label="Tecido e configuração da mesa">
       <div class="card" id="material-card"></div>
@@ -65,8 +84,9 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     </section>
     <section class="card results" id="results" aria-label="Resumo do corte"></section>
     <section class="card costs" id="custos" aria-label="Custos da simulação"></section>
-    <footer class="page-footer"><span>Encaixe · Simulação de corte e custos</span><span id="footer-status">Arquivos e projetos processados no navegador</span></footer>
+    <footer class="page-footer"><span>Plano Molde · Simulação de corte e custos</span></footer>
   </main>
+  </div>
   <input type="file" id="files" multiple accept=".dxf,.aama,.rul,.svg,.plt,.hpgl" hidden>
   <input type="file" id="data-file-input" accept=".json,application/json" hidden>
   <dialog id="dialog"><form id="dialog-form" method="dialog"><div id="dialog-inner"></div></form></dialog>
@@ -1744,7 +1764,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   const round=n=>Number(n.toFixed(3));
 
   function create(ui) {
-    const {$,state,modal,modalField,encode,options,figure,toast,changed}=ui;
+    const {$,state,modal,modalField,encode,options,figure,toast,changed,recordPatternEdits}=ui;
     let session=null;
     const form=()=>$('#dialog-form');
     const note=message=>{ const el=$('#grade-work-message'); if(el)el.textContent=message; };
@@ -1952,9 +1972,11 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
         if(found){found.points=exportPanels[i].points;found.grading=exportPanels[i].grading;}
       }
       project.panels.push(...generated);
+      for(const panel of generated)delete panel.templateId;
       for(const p of generated){if(!project.grade.some(g=>C.keyOf(g)===C.keyOf(p)))project.grade.push({model,size:p.size,qty:1});}
       const saved=project.gradingExports||[];
       if(pair)project.gradingExports=[...saved.filter(entry=>entry.name!==pair.name),pair];
+      recordPatternEdits?.([...recipes.map(recipe=>recipe.panel.id),...generated.map(panel=>panel.id)],pair);
       changed();
       const last=project.gradingExports?.length-1;
       const artifact=pair?`<p class="secondary">O par exportado contém ${encode(exportable.join(', '))}. Importe os dois arquivos juntos.</p><div class="inline-actions"><button type="button" class="button" data-grade-download="${last}:dxf">Baixar DXF-base</button><button type="button" class="button" data-grade-download="${last}:rul">Baixar RUL</button></div>`:'';
@@ -1986,7 +2008,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 (() => {
   const C=CutCore;
   const NAME='Encaixe.dados.json', FORMAT='encaixe-dados';
-  const FORMAT_ERROR='Este arquivo não contém dados válidos do Encaixe. Abra um arquivo Encaixe.dados.json ou um backup exportado pelo sistema.';
+  const FORMAT_ERROR='Este arquivo não é um backup válido do Plano Molde.';
   const listKeys=['materials','rolls','panels','grade','costs','scenarios'];
   const fabricCatalogId=(project,item)=>item.catalogId||JSON.stringify([project.projectId,item.id]);
   const costTypes=['supply','service','extra'];
@@ -2035,7 +2057,14 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     }
     data.active=ids.has(data.active)?data.active:null;
     data.deletedProjects=Array.isArray(data.deletedProjects)?[...new Set(data.deletedProjects.filter(id=>typeof id==='string'&&!ids.has(id)))]:[];
-    data.catalog=catalogOf(data.projects,data.catalog);
+    if(!data.catalog?.global)data.catalog=catalogOf(data.projects,data.catalog);
+    else{
+      for(const group of ['materials','costs','rolls','models','spreads']){
+        if(!Array.isArray(data.catalog[group])||!data.catalog[group].every(item=>typeof item?.id==='string'&&typeof item.name==='string'))throw Error(FORMAT_ERROR);
+      }
+      if(!data.catalog.models.every(model=>Array.isArray(model.panels)&&model.panels.every(panel=>Array.isArray(panel?.points))
+        &&(!model.exports||Array.isArray(model.exports))))throw Error(FORMAT_ERROR);
+    }
     return data;
   }
 
@@ -2043,7 +2072,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   function update(data,project){
     const normalized=C.clone(project);
     normalized.demo=false;normalized.updated=new Date().toISOString();
-    return {...data,active:normalized.projectId,catalog:catalogOf([normalized],data.catalog),projects:[...data.projects.filter(p=>p.projectId!==normalized.projectId),normalized]};
+    return {...data,active:normalized.projectId,catalog:data.catalog.global?data.catalog:catalogOf([normalized],data.catalog),projects:[...data.projects.filter(p=>p.projectId!==normalized.projectId),normalized]};
   }
   function removeProjects(data,keys){
     const selected=new Set(keys);
@@ -2086,6 +2115,183 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   }
 
   globalThis.CutData={NAME,parse,create,update,removeProject,removeProjects,merge,catalogOf,removeCatalogItem,removeCatalogItems,fabricCatalogId,serialize,write,describe};
+})();
+</script>
+  <script id="catalog">
+(() => {
+  const C=CutCore;
+  const collections=['materials','costs','models','spreads','rolls'];
+  const empty=()=>({global:true,materials:[],costs:[],models:[],spreads:[],rolls:[],deletedMaterials:[],deletedCosts:[]});
+  const fold=name=>String(name??'').trim().toLocaleLowerCase('pt-BR');
+  const materialKey=(project,item)=>item.catalogId||CutData.fabricCatalogId(project,item);
+  const replace=(catalog,group,record)=>({...catalog,[group]:[...catalog[group].filter(row=>row.id!==record.id),C.clone(record)]});
+  const remove=(catalog,group,ids)=>{
+    const keys=new Set(ids);
+    return {...catalog,[group]:catalog[group].filter(row=>!keys.has(row.id))};
+  };
+
+  function normalize(data) {
+    const prior=data.catalog??{};
+    if(prior.global)return {...data,catalog:{...empty(),...prior}};
+    let catalog=empty();
+    const fabrics=new Map(),costs=new Map(),modelIds=new Map(),spreads=new Map(),rolls=new Map();
+    for(const item of prior.materials??[]){
+      const match=catalog.materials.find(row=>fold(row.name)===fold(item.name));
+      fabrics.set(item.id,match?.id??item.id);
+      if(!match)catalog=replace(catalog,'materials',item);
+    }
+    for(const item of prior.costs??[]){
+      const key=JSON.stringify([item.type,fold(item.name)]);
+      const match=costs.get(key);
+      costs.set(key,match??item.id);
+      if(!match)catalog=replace(catalog,'costs',item);
+    }
+    const projects=data.projects.filter(project=>!project.demo).map(source=>{
+      const project=C.clone(source);
+      if(project.schema===1){
+        project.schema=2;
+        project.models=[{id:C.BASE_MODEL,name:project.name}];
+        for(const panel of project.panels){
+          const arrow=panel.marks?.find(mark=>mark.kind==='grain'&&mark.points.length>1)?.points;
+          panel.grain=arrow?[arrow[0],arrow.at(-1)]:null;
+          panel.grainConfirmed=false;
+        }
+      }
+      for(const fabric of project.materials)fabric.catalogId=fabrics.get(materialKey(project,fabric))??materialKey(project,fabric);
+      for(const cost of project.costs)cost.catalogId??=costs.get(JSON.stringify([cost.type,fold(cost.name)]));
+      for(const roll of project.rolls){
+        const fabricId=project.materials.find(fabric=>fabric.id===roll.material)?.catalogId;
+        if(!catalog.materials.some(fabric=>fabric.id===fabricId))continue;
+        const key=JSON.stringify([fabricId,fold(roll.name)]);
+        if(!rolls.has(key)){
+          const {id,material,balance,balanceUnit,...fields}=roll;
+          const record={...fields,id:C.id('rolo-cat'),fabricId};
+          rolls.set(key,record.id);
+          catalog=replace(catalog,'rolls',record);
+        }
+        roll.catalogId=rolls.get(key);
+      }
+      for(const model of project.models){
+        const panels=project.panels.filter(panel=>C.modelOf(panel)===model.id);
+        if(!panels.length&&fold(model.name)==='modelo principal')continue;
+        const key=fold(model.name);
+        const id=modelIds.get(key)??C.id('modelo-cat');
+        modelIds.set(key,id);
+        model.catalogId=id;
+        const saved=catalog.models.find(row=>row.id===id)??{id,name:model.name,panels:[],exports:[]};
+        for(const panel of panels){
+          const {model:localModel,material,...fields}=panel;
+          const fabricId=project.materials.find(fabric=>fabric.id===material)?.catalogId??'';
+          const match=saved.panels.find(row=>fold(row.name)===fold(panel.name)&&fold(row.size)===fold(panel.size)
+            &&row.fabricId===fabricId&&JSON.stringify(row.points)===JSON.stringify(panel.points));
+          panel.templateId=match?.id??fields.id;
+          if(!match)saved.panels.push({...fields,fabricId});
+        }
+        const exports=(project.gradingExports??[]).filter(entry=>entry.name?.startsWith(model.name+' - grade '));
+        saved.exports=[...new Map([...saved.exports,...exports].map(entry=>[entry.name,entry])).values()];
+        catalog=replace(catalog,'models',saved);
+      }
+      for(const item of project.scenarios.flatMap(scenario=>scenario.risks)){
+        const table=project.table??null,maxLayers=project.maxLayers??80;
+        if(table==null&&maxLayers===80&&item.layers===1&&item.start===30&&item.end===30)continue;
+        const key=JSON.stringify([table,maxLayers,item.layers,item.start,item.end]);
+        if(!spreads.has(key)){
+          const record={id:C.id('enfesto-cat'),name:`${project.name} · ${item.name}`,table,maxLayers,layers:item.layers,start:item.start,end:item.end};
+          spreads.set(key,record.id);
+          catalog=replace(catalog,'spreads',record);
+        }
+      }
+      return project;
+    });
+    const active=projects.some(project=>project.projectId===data.active)?data.active:null;
+    return {...data,active,projects,catalog};
+  }
+
+  function merge(current, backup) {
+    const normalized=normalize(backup);
+    const previous=current.catalog;
+    const catalog={...previous};
+    const aliases={};
+    for(const group of collections){
+      const map=new Map(previous[group].map(item=>[item.id,item]));
+      aliases[group]=new Map();
+      for(const source of normalized.catalog[group]){
+        const item=group==='models'?{...source,panels:source.panels.map(panel=>({...panel,fabricId:aliases.materials.get(panel.fabricId)??panel.fabricId}))}:
+          group==='rolls'?{...source,fabricId:aliases.materials.get(source.fabricId)??source.fabricId}:source;
+        const existing=map.get(item.id)??[...map.values()].find(row=>fold(row.name)===fold(item.name)&&row.type===item.type
+          &&(group!=='rolls'||row.fabricId===item.fabricId));
+        aliases[group].set(item.id,existing?.id??item.id);
+        if(!existing)map.set(item.id,C.clone(item));
+        else if(group==='models'){
+          const panels=new Map(existing.panels.map(panel=>[panel.id,panel]));
+          for(const panel of item.panels){
+            if(!panels.has(panel.id)&&![...panels.values()].some(row=>fold(row.name)===fold(panel.name)&&fold(row.size)===fold(panel.size)
+              &&row.fabricId===panel.fabricId&&JSON.stringify(row.points)===JSON.stringify(panel.points)))panels.set(panel.id,panel);
+          }
+          const exports=[...new Map([...(item.exports??[]),...(existing.exports??[])].map(entry=>[entry.name,entry])).values()];
+          map.set(existing.id,{...existing,panels:[...panels.values()],exports});
+        }
+      }
+      catalog[group]=[...map.values()];
+    }
+    const known=new Set([...current.projects.map(project=>project.projectId),...current.deletedProjects]);
+    const projects=normalized.projects.filter(project=>!known.has(project.projectId)).map(project=>{
+      const copy=C.clone(project);
+      for(const group of ['materials','models','costs','rolls']){
+        for(const row of copy[group])if(row.catalogId)row.catalogId=aliases[group].get(row.catalogId)??row.catalogId;
+      }
+      return copy;
+    });
+    return {data:{...current,catalog,active:current.active??projects.find(p=>p.projectId===normalized.active)?.projectId??projects[0]?.projectId??null,
+      projects:[...current.projects,...projects]},added:projects.length};
+  }
+
+  globalThis.CutCatalog={empty,replace,remove,normalize,merge,fold};
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"></script>
+  <script id="cloud">
+(() => {
+  const url='https://crtzzwpbytptfrbcelit.supabase.co';
+  const key='sb_publishable_cfpljPMvPjWBEAlXdzmMuw_lKR9Ur2j';
+  const name='plano_molde_workspaces';
+
+  function create(sdk=globalThis.supabase){
+    if(!sdk)throw Error('Não foi possível abrir o Plano Molde. Tente recarregar a página.');
+    const api=sdk.createClient(url,key,{auth:{storageKey:'plano-molde-session',detectSessionInUrl:false},
+      global:{fetch:(input,options)=>fetch(input,{...options,signal:options?.signal??AbortSignal.timeout(15000)})}});
+
+    function check(result){
+      if(result.error)throw result.error;
+      return result.data;
+    }
+
+    async function load(){
+      if(!check(await api.rpc('plano_molde_has_access')))throw Error('Esta conta ainda não tem acesso ao Plano Molde.');
+      return check(await api.from(name).select('revision,payload').maybeSingle());
+    }
+
+    async function write(owner,revision,payload){
+      if(revision===0){
+        const result=await api.from(name).insert({owner_id:owner,payload,revision:1}).select('revision').single();
+        if(result.error?.code==='23505')return null;
+        return check(result).revision;
+      }
+      const row=check(await api.from(name).update({payload,revision:revision+1}).eq('owner_id',owner)
+        .eq('revision',revision).select('revision').maybeSingle());
+      return row?.revision??null;
+    }
+
+    return {
+      async session(){return check(await api.auth.getSession()).session;},
+      async enter(email,password){return check(await api.auth.signInWithPassword({email,password})).session;},
+      async leave(){check(await api.auth.signOut({scope:'local'}));},
+      watch(callback){api.auth.onAuthStateChange(callback);},
+      load,write,
+    };
+  }
+
+  globalThis.CutCloud={create};
 })();
 </script>
   <script id="risk-print">
@@ -2347,8 +2553,8 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   let state, materialId, rollId, selected = null, zoom = 1, undo = [], drag = null, upcoming = null, running = null, revision = 0, previewFrame = 0;
   let desk=null, deskExtent=0, fitDesk=false, rulerFrame=0, currentDeskKey='', showClearance=false;
   let renderOptions = {}, database = null, saveTimer = 0, toastTimer = 0, dialogHandler = null, lastProjection = null;
-  let dataFile=null, dataIssue='', writeQueue=Promise.resolve(), pendingDisk=false, storageChoice=null;
-  let browserCatalog={materials:[],costs:[]};
+  let cloud, cloudUser, workspace=null, remoteRevision=0, queued=Promise.resolve();
+  let draft=null, recoveryDraft=null, lastSaved=null, cloudConflict=false, opening=false;
   let catalogSaving=false;
   let blankProjectId=null;
   const plot = $('#plot'), dialog = $('#dialog');
@@ -2377,7 +2583,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     tooltip.style.left=Math.max(8,Math.min(anchor.left,innerWidth-width-8))+'px';
     tooltip.style.top=(anchor.bottom+height+8<=innerHeight?anchor.bottom+5:Math.max(8,anchor.top-height-5))+'px';
   }
-  const active = () => state.scenarios.find(s => s.id === state.active) || state.scenarios[0];
+  const active = () => state?.scenarios.find(s => s.id === state.active) || state?.scenarios[0];
   const risk = () => active()?.risks.find(r => r.id === state.selectedRisk) || active()?.risks[0];
   const mat = () => state.materials.find(row=>row.id===materialId);
   const roll = () => state.rolls.find(row=>row.id===rollId && row.material===mat()?.id);
@@ -2390,7 +2596,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   const modelOptions = () => state.models.map(model=>[model.id,model.name]);
   const color = row => palettes[Math.max(0,state.grade.findIndex(g=>C.keyOf(g)===C.keyOf(row)))%palettes.length];
   const path = points => points.map(([x,y],i)=>`${i?'L':'M'} ${x.toFixed(2)} ${y.toFixed(2)}`).join(' ')+' Z';
-  const graduation=CutGradingUI.create({$: $, state:()=>state, modal, modalField:(...args)=>modalField(...args), encode, button, options, figure, decimal, toast, changed});
+  const graduation=CutGradingUI.create({$: $, state:()=>state, modal, modalField:(...args)=>modalField(...args), encode, button, options, figure, decimal, toast, changed, recordPatternEdits});
   function arrow([x,y],[u,v],head=6,stroke='#194f4c',dashed=false) {
     const d=Math.hypot(u-x,v-y);
     if(d<0.01)return '';
@@ -2416,14 +2622,12 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return {id:C.id('risco'),name:'Novo risco',material,roll:state.rolls.find(row=>row.material===material)?.id||'',layers:1,start:30,end:30,items:[],reusable:0,...opts};
   }
 
-  function newSeed(demo = false) {
-    const data = C.example();
-    data.projectId=C.id('projeto'); data.demo=demo; data.table=null;
-    if (demo) return data;
-    data.name='Novo projeto';data.models[0].name='Modelo principal';data.panels=[];data.costs=[];data.grade=[];data.table=null;
-    data.materials=[];data.rolls=[];
-    Object.assign(data.scenarios[0].risks[0],{items:[],layers:1,material:'',roll:''});
-    return data;
+
+  function newSeed() {
+    const risk={id:C.id('risco'),name:'Risco principal',material:'',roll:'',layers:1,start:30,end:30,items:[],reusable:0};
+    const scenario={id:C.id('cenario'),name:'Cenário principal',risks:[risk]};
+    return {schema:2,projectId:C.id('projeto'),name:'Novo projeto',mode:'grade',table:null,maxLayers:80,
+      models:[],panels:[],materials:[],rolls:[],grade:[],costs:[],scenarios:[scenario],active:scenario.id,selectedRisk:risk.id};
   }
 
   function blankProject(){
@@ -2467,38 +2671,45 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     });
   }
 
-  const localSetting=(key,value)=>cacheWrite(['settings'],tx=>tx.objectStore('settings').put(value,key)).catch(()=>{});
-  function waitForBrowser(operation,delay=2200){
-    let timer;
-    return Promise.race([operation,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('O navegador demorou a liberar os projetos locais.')),delay);})]).finally(()=>clearTimeout(timer));
-  }
-  const browserProjects=()=>waitForBrowser(localRequest('projects',store=>store.getAll())).catch(()=>[]);
-  const browserData=async()=>CutData.create(await browserProjects(),state?.projectId,browserCatalog);
-  const currentCatalog=()=>CutData.catalogOf([state],dataFile?.data.catalog??browserCatalog);
-  const catalogTabs=[['materials','Tecidos'],['supply','Insumos'],['service','Serviços'],['extra','Adicionais'],['project','Neste projeto']];
+
+  const currentCatalog=()=>workspace?.catalog??CutCatalog.empty();
+  const catalogTabs=[['materials','Tecidos'],['spreads','Enfestos'],['models','Modelos'],['rolls','Rolos'],['supply','Insumos'],['service','Serviços'],['extra','Adicionais']];
+
   const costKinds=[['supply','Insumo'],['service','Serviço'],['extra','Adicional']];
   const costBases=[['unit','Por peça'],['lay','Por enfesto'],['lot','Por lote']];
   const catalogMaterialPrefix='catalog:';
+
   function fabricOptions(placeholder='Selecione um tecido'){
     const catalog=currentCatalog();
-    const localKeys=new Set(state.materials.map(item=>CutData.fabricCatalogId(state,item)));
-    const removed=new Set(catalog.deletedMaterials);
-    const items=[
-      ...state.materials.map(item=>[item.id,item,removed.has(CutData.fabricCatalogId(state,item))]),
-      ...catalog.materials.filter(item=>!localKeys.has(item.id)).map(item=>[catalogMaterialPrefix+item.id,item,false])
-    ];
-    return [['',items.length?placeholder:''],...items.sort(([,a],[,b])=>a.name.localeCompare(b.name,'pt-BR')).map(([id,item,localOnly])=>[id,`${item.name} · ${figure(item.width/10,'cm')}${localOnly?' · Só neste projeto':''}`])];
+    const localKeys=new Set(state.materials.map(item=>item.catalogId));
+    const items=[...state.materials.map(item=>[item.id,item]),...catalog.materials.filter(item=>!localKeys.has(item.id)).map(item=>[catalogMaterialPrefix+item.id,item])];
+    return [['',items.length?placeholder:''],...items.sort(([,a],[,b])=>a.name.localeCompare(b.name,'pt-BR')).map(([id,item])=>[id,`${item.name} · ${figure(item.width/10,'cm')}`])];
+  }
+
+  function useFabric(id){
+    const original=currentCatalog().materials.find(item=>item.id===id);
+    if(!original)return;
+    let copy=state.materials.find(item=>item.catalogId===id);
+    if(!copy){
+      copy={...C.clone(original),id:C.id('tecido'),catalogId:id};
+      state.materials.push(copy);
+    }
+    for(const record of currentCatalog().rolls.filter(row=>row.fabricId===id)){
+      if(!state.rolls.some(row=>row.catalogId===record.id&&row.material===copy.id))state.rolls.push(rollSnapshot(record,copy.id));
+    }
+    return copy;
   }
 
   function selectFabric(value){
+    if(value.startsWith(catalogMaterialPrefix))return useFabric(value.slice(catalogMaterialPrefix.length));
     const local=state.materials.find(item=>item.id===value);
-    if(local||!value.startsWith(catalogMaterialPrefix))return local;
-    const original=currentCatalog().materials.find(item=>catalogMaterialPrefix+item.id===value);
-    if(!original)return undefined;
-    const {catalogUpdated,...fields}=original;
-    const copy={...fields,id:C.id('tecido'),catalogCopy:true,catalogId:original.id};
-    state.materials.push(copy);
-    return copy;
+    if(local?.catalogId)useFabric(local.catalogId);
+    return local;
+  }
+
+  function assignUnbound(material){
+    if(!material)return;
+    for(const panel of state.panels)if(!panel.material)panel.material=material.id;
   }
 
   function activateFabric(material){
@@ -2508,109 +2719,101 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       target.roll='';
       delete target.composition;
     }
+    assignUnbound(material);
     materialId=material?.id??'';
     rollId=target?.material===materialId?target.roll:'';
     changed();
   }
-  const dataStatus=()=>dataIssue||(!dataFile?'Dados no navegador':dataFile.handle?'Arquivo: '+dataFile.name:'Arquivo aberto · salvar por download');
 
-  function queueDisk(target,data){
-    pendingDisk=true;
-    const task=writeQueue.then(async()=>{
-      if(dataFile!==target)return false;
+  function savedStatus(){
+    if(cloudConflict)return 'Alterações em outra aba';
+    return draft?'Alterações pendentes':'Salvo';
+  }
+
+  function rememberDraft(){
+    if(!cloudUser||!draft)return;
+    const key='plano-molde-draft:'+cloudUser.id;
+    const copy={id:draft.id,payload:draft.payload,base:remoteRevision};
+    cacheWrite(['settings'],tx=>tx.objectStore('settings').put(copy,key)).catch(()=>{});
+  }
+
+  function clearDraft(key,id){
+    cacheWrite(['settings'],tx=>{
+      const store=tx.objectStore('settings'), current=store.get(key);
+      current.onsuccess=()=>{if(current.result?.id===id)store.delete(key);};
+    }).catch(()=>{});
+  }
+
+  function stage(next){
+    workspace=next;
+    draft={id:C.id('edicao'),payload:next};
+    rememberDraft();
+    savedIndicator('Salvando…');
+  }
+
+  function flush(){
+    if(!draft)return Promise.resolve();
+    const target=draft, owner=cloudUser?.id;
+    const task=queued.catch(()=>{}).then(async()=>{
+      if(!owner||owner!==cloudUser?.id||target===lastSaved)return;
+      if(cloudConflict)throw Error('Outra aba salvou alterações. Baixe um backup das suas alterações e recarregue a página antes de continuar.');
       try{
-        target.text=await CutData.write(target.handle,data,target.text);
-        if(dataFile!==target)return false;
-        dataIssue='';pendingDisk=target.data!==data;
-        savedIndicator(pendingDisk?'Salvando no arquivo…':'Salvo no computador');
-        return true;
-      }catch(error){
-        dataIssue=CutData.describe(error);pendingDisk=true;savedIndicator('Arquivo de dados indisponível');
-        return false;
+        const next=await cloud.write(owner,remoteRevision,target.payload);
+        if(owner!==cloudUser?.id)return;
+        if(next==null){
+          cloudConflict=true;
+          throw Error('Outra aba salvou alterações. Baixe um backup das suas alterações e recarregue a página antes de continuar.');
+        }
+        remoteRevision=next;
+        lastSaved=target;
+        if(draft===target)draft=null;
+        if(draft)rememberDraft();
+        else clearDraft('plano-molde-draft:'+owner,target.id);
+        savedIndicator(savedStatus());
+      }catch(err){
+        savedIndicator(cloudConflict?'Alterações em outra aba':'Salvamento pendente');
+        throw err;
       }
     });
-    writeQueue=task.catch(()=>false);
+    queued=task;
     return task;
   }
 
-  async function grant(target){
-    if(target?.handle?.requestPermission&&await target.handle.requestPermission({mode:'readwrite'})!=='granted')throw Error('Autorize o acesso ao arquivo para salvar no computador.');
-  }
-
-  async function saveCatalog(transform, tab) {
+  async function saveCatalog(transform,tab,after){
     if(catalogSaving)return false;
     catalogSaving=true;
     const submit=$('#dialog-form button[type=submit]');
-    submit.disabled=true;
+    if(submit)submit.disabled=true;
     try{
-      const target=dataFile;
-      if(target?.handle)await grant(target);
-      if(saveTimer){clearTimeout(saveTimer);saveTimer=0;await save();}
-      await writeQueue;
-      if(dataFile!==target)throw Error('A base de dados mudou. Abra Cadastros novamente.');
       const catalog=transform(currentCatalog());
-      if(target){
-        const next={...target.data,catalog};
-        if(target.handle&&!await queueDisk(target,next))throw Error(dataIssue);
-        target.data=next;
-        pendingDisk=false;
-        if(target.handle)savedIndicator('Salvo no computador');
-        else downloadData(next,target.name);
-      }else{
-        await waitForBrowser(cacheWrite(['settings'],tx=>tx.objectStore('settings').put(catalog,'catalog')));
-        browserCatalog=catalog;
-        savedIndicator('Salvo neste navegador');
-      }
+      stage({...workspace,catalog});
+      await flush();
+      if(after)return after();
       render();
       catalogList(tab);
       return false;
     }finally{
       catalogSaving=false;
-      submit.disabled=false;
+      if(submit)submit.disabled=false;
     }
   }
 
-  async function save(show = false) {
-    if (!state || (!show&&(state.demo||state.projectId===blankProjectId))) return;
-    if(state.projectId===blankProjectId)blankProjectId=null;
-    const data=C.clone(state); data.demo=false; data.updated=new Date().toISOString();
-    const target=dataFile;
-    let authorization=null;
-    if(show&&target?.handle){authorization=grant(target).then(()=>null,error=>error);}
-    if(target)target.data=CutData.update(target.data,data);
-    else browserCatalog=CutData.catalogOf([data],browserCatalog);
-    if(state.projectId===data.projectId){state.demo=false;text('#project-kind','Projeto de simulação');}
-    const cache=waitForBrowser(cacheWrite(['projects','settings'],tx=>{
-      tx.objectStore('projects').put(data);tx.objectStore('settings').put(data.projectId,'active');
-      if(!target)tx.objectStore('settings').put(browserCatalog,'catalog');
-    }));
-    if(!target){
-      try {
-        await cache;
-        savedIndicator(dataIssue?'Arquivo anterior indisponível':'Salvo neste navegador');
-        if(show)toast(dataIssue||'Projeto salvo neste navegador. Use Dados para gravar em um arquivo.');
-      }catch{
-        savedIndicator('Salvamento indisponível');if(show)toast('Use Dados para exportar um arquivo de recuperação.');
-      }
-      return;
-    }
-    cache.catch(()=>{});
-    if(dataFile!==target)return;
-    if(!target.handle){
-      pendingDisk=true;savedIndicator('Alterações aguardando download');
-      if(show){downloadData(target.data,target.name);pendingDisk=false;savedIndicator('Download solicitado');}
-      return;
-    }
-    const permissionError=authorization?await authorization:null;
-    if(permissionError){dataIssue=CutData.describe(permissionError);pendingDisk=true;savedIndicator('Dados aguardando autorização');toast(dataIssue);return;}
-    const ok=await queueDisk(target,target.data);
-    if(show)toast(ok?'Projeto salvo no arquivo de dados.':dataIssue);
+  function stageProject(){
+    if(!state||!workspace||state.projectId===blankProjectId)return;
+    stage(CutData.update(workspace,state));
+  }
+
+  async function save(show=false){
+    if(!workspace)return;
+    clearTimeout(saveTimer);
+    if(show&&state?.projectId===blankProjectId){blankProjectId=null;stageProject();}
+    await flush();
+    if(show)toast('Projeto salvo.');
   }
 
   function changed(config = {}) {
     if(state.projectId===blankProjectId)blankProjectId=null;
     revision++;
-    if(state.demo){state.demo=false;text('#project-kind','Projeto de simulação');}
     upcoming=null;
     if (running) stopWorker(false);
     if (config.history) {
@@ -2618,10 +2821,9 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       if(undo.length>35)undo.shift();
     }
     if (config.draw === false) updateFigures(); else render();
-    if(!state.demo){
-      if(dataFile)pendingDisk=true;
-      savedIndicator(dataFile?.handle?'Salvando no arquivo…':'Salvando…');clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=0;save();},280);
-    }
+    stageProject();
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>flush().catch(err=>toast(cloudConflict?err.message:'Alterações pendentes. Use Salvar projeto para tentar novamente.')),280);
   }
 
   function adopt(data) {
@@ -2651,103 +2853,112 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     }
     state=data; materialId=risk()?.material || state.materials[0]?.id;rollId=risk()?.roll;selected=null;zoom=1;undo=[];revision++;upcoming=null;
     fitDesk=false;currentDeskKey='';$('#plot-scroller').scrollLeft=0;
-    savedIndicator(dataStatus());render();
+    savedIndicator(savedStatus());render();
   }
 
-  function downloadData(db,name=CutData.NAME){
-    const url=URL.createObjectURL(new Blob([CutData.serialize(db)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),900);
-    toast('Arquivo JSON gerado para download. Confira onde o navegador o salvou.');
+
+  function downloadData(data){
+    const url=URL.createObjectURL(new Blob([CutData.serialize(data)],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.href=url;a.download='Plano-Molde-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),900);
   }
 
-  async function exportData(){
-    const db=dataFile?.data||await browserData();
-    const latest=state&&!state.demo&&state.projectId!==blankProjectId?CutData.update(db,state):db;
-    if(!latest.projects.length&&!latest.catalog.materials.length&&!latest.catalog.costs.length){toast('Nenhum projeto ou item de catálogo para exportar.');return;}
-    downloadData(latest,dataFile?`Encaixe.backup-${new Date().toISOString().slice(0,10)}.json`:CutData.NAME);
+  async function openBackup(){
+    const projects=await localRequest('projects',store=>store.getAll()).catch(()=>[]);
+    const existing=new Set(workspace.projects.map(project=>project.projectId));
+    const legacyAvailable=projects.some(project=>!existing.has(project.projectId)&&!project.demo);
+    modal('Backup',`<p>Baixe uma cópia dos projetos e dos cadastros. Use um backup anterior para incluir registros que ainda não estão aqui.</p><div class="inline-actions">${button('Baixar backup','backup-download','','main')}${button('Importar backup','backup-import')}${legacyAvailable?button('Importar projetos deste navegador','backup-browser'):''}${recoveryDraft?button('Baixar alterações recuperadas','backup-recovery'):''}</div>`);
   }
 
-  function openDataMenu(first=false){
-    const connected=dataFile?`<strong>${encode(dataFile.name)}</strong><p class="secondary">${dataFile.data.projects.length} projeto(s) no arquivo.</p>`:'';
-    const message=dataIssue?`<p class="warning-text">${encode(dataIssue)}</p>`:'';
-    const local=dataFile?button('Importar projetos deste navegador','data-migrate','','small'):'';
-    const direct=Boolean(window.showOpenFilePicker&&window.showSaveFilePicker);
-    modal(first?'Escolher onde salvar os projetos':'Arquivo de dados',`${connected}${message}<p class="secondary">Guarde o JSON numa pasta do computador. Você pode usar o mesmo arquivo sempre que baixar uma atualização do HTML.</p><div class="inline-actions">${button(dataIssue?'Localizar arquivo de dados':'Abrir arquivo existente','data-open','','main')}${button('Criar arquivo de dados','data-create')}${dataFile?.handle&&dataIssue?button('Reconectar arquivo','data-reconnect'):''}${!dataFile?button('Continuar no navegador','data-browser'):''}</div><div class="inline-actions" style="margin-top:.68rem">${button('Exportar projetos','data-export','','small')}${local}</div>${direct?'':'<p class="secondary">Neste navegador, salve pelo botão Salvar projeto e guarde o JSON baixado. Para gravação automática, abra o HTML no Edge ou Chrome com permissão para o arquivo.</p>'}`);
+  async function importBackup(data){
+    const {data:next,added}=CutCatalog.merge(workspace,data);
+    stage(next);
+    const selected=next.projects.find(p=>p.projectId===next.active);
+    if(selected&&state.projectId===blankProjectId)adopt(C.clone(selected));
+    else render();
+    await flush();
+    dialog.close();
+    toast(`Backup incorporado. ${added} projeto(s) novo(s).`);
   }
 
-  async function admit(db,handle,name,source){
-    await writeQueue;
-    clearTimeout(saveTimer);
-    dataFile={data:db,handle,name: name||CutData.NAME,text:source};pendingDisk=false;dataIssue='';storageChoice='file';
-    cacheWrite(['settings'],tx=>{
-      const store=tx.objectStore('settings');store.put('file','dataMode');store.put({handle,id:db.id,name:dataFile.name},'dataLink');
-    }).catch(()=>{});
-    const chosen=db.projects.find(p=>p.projectId===db.active)||db.projects[0];
-    adopt(chosen?C.clone(chosen):blankProject());
-    savedIndicator(dataStatus());
-    if(dialog.open)dialog.close();
+  function showEntry(message,login=false,retry=false){
+    $('#workspace').hidden=true;
+    $('#entry').hidden=false;
+    $('#login').hidden=!login;
+    $('#entry-retry').hidden=!retry;
+    text('#entry-status',message);
   }
 
-  const jsonFileType={description:'Dados do Encaixe',accept:{'application/json':['.json']}};
-  async function downloadNewData(){
-    const db=await browserData();
-    const latest=state&&!state.demo&&state.projectId!==blankProjectId?CutData.update(db,state):db;
-    await admit(latest,null,CutData.NAME,null);downloadData(latest);
-  }
-
-  async function chooseData(create=false,confirmed=false){
-    if(dataFile&&pendingDisk&&!confirmed){
-      modal('Trocar arquivo de dados',`<p class="warning-text">Há alterações aguardando gravação. Exporte uma cópia para preservar estas alterações antes de trocar de arquivo.</p><div class="inline-actions">${button('Exportar cópia','data-export','','main')}${button(create?'Criar outro arquivo':'Abrir outro arquivo','data-switch',create?'create':'open')}</div>`);
-      return;
-    }
-    if(!window.showOpenFilePicker&&!create){$('#data-file-input').value='';$('#data-file-input').click();return;}
+  async function openWorkspace(){
+    if(opening)return;
+    opening=true;
     try{
-      if(create&&!window.showSaveFilePicker){
-        await downloadNewData();return;
+      if(!cloud){
+        cloud=CutCloud.create();
+        cloud.watch(event=>{if(event==='SIGNED_OUT'&&cloudUser)setTimeout(resetSession,0);});
       }
-      const handle=create?await window.showSaveFilePicker({suggestedName:CutData.NAME,types:[jsonFileType]}):(await window.showOpenFilePicker({multiple:false,types:[jsonFileType]}))[0];
-      const existing=await handle.getFile(),source=await existing.text();
-      if(create&&source.trim())throw Error('Já existem dados nesse arquivo. Use Abrir arquivo existente ou escolha um novo nome.');
-      const browser=create?await browserData():null;
-      const db=create?(state&&!state.demo&&state.projectId!==blankProjectId?CutData.update(browser,state):browser):CutData.parse(source);
-      const content=create?await CutData.write(handle,db,source):source;
-      await admit(db,handle,existing.name,content);
-      if(!create&&handle.queryPermission&&await handle.queryPermission({mode:'readwrite'})!=='granted')savedIndicator('Arquivo aberto · autorize para gravar');
-      else if(create)savedIndicator('Salvo no computador');
-    }catch(error){
-      if(error.name==='AbortError')return;
-      if(create&&(error.name==='SecurityError'||error.name==='NotSupportedError')){await downloadNewData();return;}
-      if(!create&&(error.name==='SecurityError'||error.name==='NotSupportedError')){$('#data-file-input').value='';$('#data-file-input').click();return;}
-      toast(CutData.describe(error));
-    }
+      const session=await cloud.session();
+      if(!session){showEntry('Entre para acessar seus projetos e cadastros.',true);return;}
+      cloudUser=session.user;
+      const row=await cloud.load();
+      const empty={...CutData.create(),catalog:CutCatalog.empty()};
+      workspace=row?CutCatalog.normalize(CutData.parse(JSON.stringify(row.payload))):empty;
+      remoteRevision=Number(row?.revision??0);
+      const key='plano-molde-draft:'+cloudUser.id;
+      let deadline;
+      const cached=await Promise.race([localRequest('settings',store=>store.get(key)).catch(()=>null),
+        new Promise(resolve=>{deadline=setTimeout(()=>resolve(null),1500);})]).finally(()=>clearTimeout(deadline));
+      if(cached){
+        if(cached.base===remoteRevision){
+          workspace=CutCatalog.normalize(CutData.parse(JSON.stringify(cached.payload)));
+          draft={id:cached.id,payload:workspace};
+        }else if(JSON.stringify(cached.payload)!==JSON.stringify(workspace))recoveryDraft=cached.payload;
+      }
+      const current=workspace.projects.find(project=>project.projectId===workspace.active)??workspace.projects[0];
+      $('#workspace').hidden=false;
+      $('#entry').hidden=true;
+      adopt(current?C.clone(current):blankProject());
+      if(draft)flush().catch(err=>toast(err.message));
+      else if(row&&!row.payload.catalog?.global){stage(workspace);flush().catch(err=>toast(err.message));}
+    }catch(err){
+      const message=err?.message==='Esta conta ainda não tem acesso ao Plano Molde.'?err.message:'Não foi possível abrir seus projetos. Tente novamente.';
+      showEntry(message,false,true);
+    }finally{opening=false;}
   }
 
-  async function reconnectData(){
+  async function signOut(){
+    if(!cloud){location.reload();return;}
+    if($('#entry').hidden)await save();
+    await cloud.leave();
+    resetSession();
+  }
+
+  function resetSession(){
+    clearTimeout(saveTimer);
+    stopWorker(false);
+    if(dialog.open)dialog.close();
+    cloudUser=null;workspace=null;draft=null;recoveryDraft=null;lastSaved=null;cloudConflict=false;importing=null;
+    state=undefined;
+    showEntry('Entre para acessar seus projetos e cadastros.',true);
+  }
+
+  $('#login').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const form=event.currentTarget, data=new FormData(form), submit=form.querySelector('button');
+    submit.disabled=true;
+    text('#entry-status','Abrindo seus projetos…');
     try{
-      if(!dataFile?.handle)return chooseData();
-      await grant(dataFile);
-      if(pendingDisk){const ok=await queueDisk(dataFile,dataFile.data);if(!ok)throw Error(dataIssue);}
-      else {dataIssue='';savedIndicator(dataStatus());}
-      dialog.close();
-    }catch(error){toast(CutData.describe(error));}
-  }
-
-  async function mergeBrowserData(){
-    if(!dataFile)return;
-    const target=dataFile,permission=target.handle?grant(target):Promise.resolve();
-    await permission;
-    const {data,added}=CutData.merge(target.data,await browserProjects());
-    if(!added){toast('Os projetos deste navegador já constam no arquivo.');return;}
-    target.data=data;
-    if(target.handle){if(!await queueDisk(target,data)){toast(dataIssue);return;}}
-    else{pendingDisk=true;downloadData(data,target.name);}
-    if(state.demo&&data.projects.length)adopt(C.clone(data.projects.find(p=>p.projectId===data.active)||data.projects[0]));
-    openDataMenu();toast(`${added} projeto(s) importado(s) do navegador.`);
-  }
+      await cloud.enter(data.get('email').trim(),data.get('password'));
+      form.reset();
+      await openWorkspace();
+    }catch{showEntry('Não foi possível entrar. Confira o e-mail e a senha e tente novamente.',true);}
+    finally{submit.disabled=false;}
+  });
 
   function render() {
     hideHelp();
-    text('#project-kind',state.demo?'Projeto de demonstração':'Projeto de simulação');
+    text('#project-kind','Projeto de simulação');
     text('#project-name',`${state.name} · Editar nome`);
     $('#grade-editor').disabled=!state.panels.length;
     const analysis=last();
@@ -2770,8 +2981,8 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const info=m?C.rollInfo(m,r,{simulation:true}):null, w=m?(r?.width??m.width)-m.left-m.right:null;
     const disabled=!m, selectChoices=choices=>m?choices:[['','']];
     html('#material-card',`<div class="card-content"><div class="section-head"><h2>Tecido e rolo</h2><div class="inline-actions">${m?button('Configurar','material-edit','','small'):''}${button('+ Tecido','material-new','','small')}</div></div>
-      <div class="field-grid three">${field('Tecido','material-select',m?.id??'',{choices:fabricOptions()})}${field('Apresentação','mat.type',m?.type,{disabled,choices:selectChoices([['open','Aberto'],['tube','Tubular']])})}${field('Largura física (cm)','mat.width',m?m.width/10:'',{num:true,min:1,disabled})}
-      ${field('Valor de compra','mat.price',m?.price,{num:true,min:0,nullable:true,disabled})}${field('Unidade do preço','mat.priceUnit',m?.priceUnit,{disabled,choices:selectChoices([['kg','R$ / kg'],['m','R$ / m']])})}${field('Rendimento medido (m/kg)','mat.yieldMeasured',m?.yieldMeasured,{num:true,min:0.001,nullable:true,disabled})}
+      <div class="field-grid three">${field('Tecido','material-select',m?.id??'',{choices:fabricOptions()})}${field('Apresentação','mat.type',m?.type,{disabled:true,choices:selectChoices([['open','Aberto'],['tube','Tubular']])})}${field('Largura física (cm)','mat.width',m?m.width/10:'',{num:true,min:1,disabled:true})}
+      ${field('Valor de compra','mat.price',m?.price,{num:true,min:0,nullable:true,disabled:true})}${field('Unidade do preço','mat.priceUnit',m?.priceUnit,{disabled:true,choices:selectChoices([['kg','R$ / kg'],['m','R$ / m']])})}${field('Rendimento medido (m/kg)','mat.yieldMeasured',m?.yieldMeasured,{num:true,min:0.001,nullable:true,disabled:true})}
       ${field('Rolo de referência','roll-select',r?.id||'',{disabled,choices:selectChoices(rollChoices(m?.id))})}</div>
       ${m?`<div class="material-info"><span class="tag" id="material-width-summary">Largura útil ${figure(w/10,'cm')}</span><span id="material-yield-summary">${info.yieldValue?`${figure(info.yieldValue,'m/kg')} · ${info.source.toLowerCase()}`:'Rendimento pendente'}</span>${r?button('Opções do rolo','roll-edit','','small'):''}${button('+ Rolo','roll-new','','small')}</div>`:''}</div>`);
   }
@@ -2779,21 +2990,131 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   function renderSettings() {
     const r=risk();
     const fields=r?`<div class="field-grid two">${field('Enfesto / risco','risk-select',r.id,{choices:active().risks.map(row=>[row.id,row.name])})}${field('Tecido do risco','risk.material',r.material??'',{choices:fabricOptions()})}${field('Rolo do risco','risk.roll',r.roll,{disabled:!r.material,choices:r.material?rollChoices(r.material):[['','']]})}${field('Camadas do enfesto','risk.layers',r.layers,{num:true,min:1,int:true})}</div>`:'';
+    const presets=currentCatalog().spreads;
     const summary=state.table==null?'Mesa sem limite':`Mesa de ${figure(state.table/1000,'m')}`;
-    html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Configuração da mesa</h2>${button('+ Enfesto','risk-new','','small')}</div>${fields}<div class="setup-actions">${r?button('Opções do enfesto','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}<span class="secondary">${summary} · até ${state.maxLayers} camadas</span></div></div>`);
+    html('#settings-card',`<div class="card-content"><div class="section-head"><h2>Configuração da mesa</h2>${button('+ Enfesto','risk-new','','small')}</div>${fields}<div class="setup-actions">${presets.length?field('Enfesto cadastrado','spread-select','',{choices:[['','Selecione um cadastro'],...presets.map(item=>[item.id,item.name])] }):''}${button('Cadastrar configuração','spread-save','','small')}${r?button('Opções do enfesto','risk-edit','','small'):''}${button('Limites da mesa','limits','','small')}<span class="secondary">${summary} · até ${state.maxLayers} camadas</span></div></div>`);
   }
 
-  function modelModal(current) {
-    const nameField=modalField('Nome do modelo','name',current?.name||'',{required:true,max:80});
-    modal(current?'Editar modelo':'Adicionar modelo',nameField+(current?button('Excluir modelo','model-delete',current.id,'small danger'):''),
-      'Salvar modelo',form=>{
-      const name=requiredText(form.name,'o nome do modelo');
-      if(state.models.some(m=>m.id!==current?.id&&m.name.toLowerCase()===name.toLowerCase()))throw Error('Este nome de modelo já está em uso.');
-      if(current)current.name=name;
-      else state.models.push({id:C.id('modelo'),name});
-      changed();
-      if(!current)toast('Modelo cadastrado. Ao importar, selecione este modelo para os arquivos correspondentes.');
+
+  function pickModel(importFiles=false,files){
+    const entries=currentCatalog().models;
+    const choices=entries.map(m=>[m.id,`${m.name} · ${m.panels.length} molde(s)`]);
+    const create=button('Criar novo modelo','model-create','use');
+    modal(importFiles?'Importar moldes':'Adicionar modelo',`${entries.length?modalField('Modelo cadastrado','model',entries[0].id,{choices}):'<p>Nenhum modelo cadastrado.</p>'}<div class="inline-actions">${create}</div>`,
+      entries.length?(importFiles?'Escolher arquivos':'Adicionar modelo'):'',entries.length?f=>{
+        const model=entries.find(m=>m.id===f.model);
+        if(!model)throw Error('Selecione um modelo.');
+        if(importFiles){
+          if(files){openFiles(files,{id:model.id,use:true});return false;}
+          startImport(model.id,true);return false;
+        }
+        attachModel(model);
+        return true;
+      }:null);
+  }
+
+  function attachModel(record,replaceExisting=false,replacePanels=new Set()){
+    let model=state.models.find(row=>row.catalogId===record.id);
+    if(!model){
+      model={id:C.id('modelo'),catalogId:record.id,name:record.name};
+      state.models.push(model);
+    }else if(!replaceExisting){
+      toast('Este modelo já está no projeto.');
+      return;
+    }
+    model.name=record.name;
+    const references=new Map(state.panels.filter(p=>C.modelOf(p)===model.id&&p.templateId).map(p=>[p.templateId,p.id]));
+    for(const template of record.panels)if(!references.has(template.id))references.set(template.id,C.id('molde'));
+    const added=record.panels.filter(template=>replacePanels.has(template.id)||!state.panels.some(p=>p.id===references.get(template.id)));
+    const fallback=mat()??state.materials.find(entry=>entry.id===risk()?.material)??state.materials[0];
+    for(const template of added){
+      const {id,fabricId,sourcePanel,...fields}=C.clone(template);
+      const material=(fabricId&&useFabric(fabricId))||fallback;
+      const existing=state.panels.find(p=>p.id===references.get(id));
+      const copy={...fields,id:references.get(id),model:model.id,templateId:id,material:existing?.material??material?.id??'',sourcePanel:references.get(sourcePanel)};
+      if(existing)Object.assign(existing,copy);else state.panels.push(copy);
+      if(!state.grade.some(row=>row.model===model.id&&row.size===template.size))state.grade.push({model:model.id,size:template.size,qty:1});
+    }
+    if(!risk()?.material&&!risk()?.items.length){
+      const first=fallback??state.materials[0];
+      if(first){risk().material=first.id;materialId=first.id;}
+    }
+    if(record.exports?.length)state.gradingExports=[...new Map([...(state.gradingExports??[]),...record.exports].map(entry=>[entry.name,entry])).values()];
+    changed();
+    if(added.length)toast(`${record.name} · ${added.length} molde(s) adicionados.`);
+    return model;
+  }
+
+  function modelModal(record,use=false){
+    const id=record?.id??C.id('modelo-cat');
+    const nameField=modalField('Nome do modelo','name',record?.name||'',{required:true,max:80});
+    const rows=record?.panels.map(p=>registerRow(p.id,`${p.name} · ${p.size}`,p.grainConfirmed?'Fio confirmado':'Fio a confirmar',
+      button('Editar','global-panel-edit',pairKey(id,p.id),'small')+
+      button('Exportar','global-panel-export',pairKey(id,p.id),'small')+button('Excluir','global-panel-delete',pairKey(id,p.id),'small danger'))).join('')??'';
+    const moldes=record?tableForItems('model-patterns','Moldes associados',button('Importar moldes',use?'model-import-use':'model-import',id,'small main')+button('Criar molde','global-panel-edit',pairKey(id,''),'small'),rows,'Nenhum molde associado.').replace('data-batch-scope="model-patterns"',`data-batch-scope="model-patterns" data-model="${encode(id)}"`):'';
+    const exports=record?.exports?.map(file=>registerRow(file.name,file.name,'Par DXF e RUL',
+      button('DXF','global-grade-download',JSON.stringify([id,file.name,'dxf']),'small')+
+      button('RUL','global-grade-download',JSON.stringify([id,file.name,'rul']),'small')+
+      button('Excluir','global-grade-delete',pairKey(id,file.name),'small danger'))).join('')??'';
+    const graduationFiles=exports?tableForItems('model-exports','Arquivos de graduação','',exports,'').replace('data-batch-scope="model-exports"',`data-batch-scope="model-exports" data-model="${encode(id)}"`):'';
+    const actions=record&&use?`<div class="inline-actions">${button('Trazer moldes novos para o projeto','model-sync',id,'small')}${button('Remover modelo do projeto','model-remove-local',state.models.find(m=>m.catalogId===id)?.id??'','small danger',!state.models.some(m=>m.catalogId===id))}</div>`:'';
+    modal(record?'Modelo cadastrado':'Criar modelo',nameField+moldes+graduationFiles+actions,'Salvar modelo',f=>{
+      const name=requiredText(f.name,'o nome do modelo');
+      requireUnique('models',name,id);
+      const model={id,name,panels:record?.panels??[],exports:record?.exports??[]};
+      return saveCatalog(c=>CutCatalog.replace(c,'models',model),'models',()=>{
+        if(use&&!state.models.some(m=>m.catalogId===id))attachModel(model);
+        modelModal(model,use);
+        return false;
+      });
+    },true);
+  }
+
+  function deleteGlobalPanels(id,ids){
+    const model=currentCatalog().models.find(m=>m.id===id);
+    if(!model)return;
+    const keys=selectedKeys(ids),rows=selectedRecords(model.panels,keys);
+    confirmRemoval('Excluir moldes',rows.map(p=>`${p.name} · ${p.size}`),'Os riscos já montados preservam os moldes usados.',()=>{
+      const record={...model,panels:model.panels.filter(p=>!keys.has(p.id)).map(p=>keys.has(p.sourcePanel)?{...p,sourcePanel:undefined}:p)};
+      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{modelModal(record);return false;});
     });
+  }
+
+  function deleteGlobalGrading(id,ids){
+    const model=currentCatalog().models.find(m=>m.id===id);
+    const keys=selectedKeys(ids);
+    const selected=(model?.exports??[]).filter(file=>keys.has(file.name));
+    confirmRemoval('Excluir arquivos de graduação',selected.map(file=>file.name),'Os moldes continuam no cadastro do modelo.',()=>{
+      const record={...model,exports:model.exports.filter(file=>!keys.has(file.name))};
+      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{modelModal(record);return false;});
+    });
+  }
+
+  function recordPatternEdits(ids,artifact){
+    let catalog=currentCatalog(), revised=false;
+    for(const model of state.models){
+      const panels=state.panels.filter(p=>C.modelOf(p)===model.id);
+      const changedPanels=panels.filter(p=>ids.includes(p.id));
+      if(!changedPanels.length)continue;
+      let record=catalog.models.find(row=>row.id===model.catalogId);
+      if(!record){
+        if(model.catalogId)continue;
+        record=catalog.models.find(row=>CutCatalog.fold(row.name)===CutCatalog.fold(model.name))??{id:C.id('modelo-cat'),name:model.name,panels:[],exports:[]};
+        model.catalogId=record.id;
+      }
+      for(const panel of changedPanels)panel.templateId??=C.id('molde-cat');
+      let templates=[...record.panels];
+      for(const panel of changedPanels){
+        const {id,model:local,material,templateId,sourcePanel,...fields}=panel;
+        const source=panels.find(p=>p.id===sourcePanel)?.templateId;
+        const fabricId=state.materials.find(m=>m.id===material)?.catalogId??'';
+        templates=[...templates.filter(p=>p.id!==templateId),{...fields,id:templateId,fabricId,sourcePanel:source}];
+      }
+      const exports=artifact?[...(record.exports??[]).filter(entry=>entry.name!==artifact.name),artifact]:record.exports;
+      catalog=CutCatalog.replace(catalog,'models',{...record,panels:templates,exports});
+      revised=true;
+    }
+    if(revised)workspace={...workspace,catalog};
   }
 
   function renderHeader(analysis, partially = false) {
@@ -2801,7 +3122,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     if(!partially) {
       html('#scenario-strip',`<span class="strip-label">Cenários ${help('cenários','Crie um cenário vazio ou duplique o ativo para testar outro encaixe. Use Comparar para avaliar os custos lado a lado.')}</span>${state.scenarios.map(s=>`<button type="button" data-action="select-scenario" data-value="${encode(s.id)}" class="scenario-tab ${s.id===active().id?'active':''}" aria-pressed="${s.id===active().id}">${encode(s.name)}</button>`).join('')}${button('+ Cenário','scenario-blank','','small')}${button('Duplicar','scenario-new','','small')}${button('Renomear','scenario-edit','','small')}${button('Comparar','compare','','small',state.scenarios.length<2)}${button('Gerenciar','scenario-manager','','small')}${icon('Excluir cenário ativo','×','scenario-delete','','remove')}`);
     }
-    text('#risk-description',r&&a ? `${a.a.cfg.material.name} · ${a.a.cfg.tubular?'Tubular':'Aberto'} · ${r.layers} ${r.layers===1?'camada':'camadas'}`:'Adicione um risco para começar.');
+    text('#risk-description',r&&a?.a.cfg ? `${a.a.cfg.material.name} · ${a.a.cfg.tubular?'Tubular':'Aberto'} · ${r.layers} ${r.layers===1?'camada':'camadas'}`:'Adicione um risco para começar.');
     const metric=(label,value,message,other='',highlight=false)=>`<div class="metric ${highlight?'highlight':''}"><span class="metric-label">${label} ${help(label,message)}</span><strong>${value}</strong>${other?`<em>${other}</em>`:''}</div>`;
     const efficiency=a?.a.useful>0 ? 100*a.a.net/a.a.useful:null;
     html('#work-metrics',
@@ -2948,13 +3269,13 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   }
 
   function renderCosts(a) {
-    const keys=[['supply','Insumo'],['service','Serviço'],['extra','Adicional']];
+    const keys=costKinds;
     const sizes=state.panels.map(({model,size})=>({model,size}));
     const rows=state.costs.map(line=>{
       const f=`cost.${line.id}`;
       const lineSizes=new Set(sizes.filter(g=>!line.model||C.modelOf(g)===line.model).map(g=>g.size));
       if(line.size)lineSizes.add(line.size);
-      return `<tr>${batchCell(line.id,line.name||'custo sem nome')}<td>${input(`${f}.name`,line.name,{table:true,aria:'Descrição do custo',placeholder:'Descrição'})}</td><td>${input(`${f}.type`,line.type,{table:true,aria:'Tipo de custo',choices:keys})}</td><td>${input(`${f}.basis`,line.basis,{table:true,aria:'Base de cobrança',choices:[['unit','Por peça'],['lay','Por enfesto'],['lot','Por lote']]})}</td><td>${input(`${f}.amount`,line.amount,{table:true,num:true,min:0,nullable:true,aria:'Consumo na cobrança'})}</td><td>${input(`${f}.unit`,line.unit,{table:true,aria:'Unidade do consumo',placeholder:'un.'})}</td><td>${input(`${f}.pack`,line.pack,{table:true,num:true,min:0.001,nullable:true,aria:'Conteúdo da compra'})}</td><td>${input(`${f}.price`,line.price,{table:true,num:true,min:0,nullable:true,aria:'Preço de compra'})}</td><td>${input(`${f}.model`,line.model||'',{table:true,aria:'Modelo de aplicação',choices:[['','Todos'],...modelOptions()]})}</td><td>${input(`${f}.size`,line.size,{table:true,disabled:line.basis!=='unit',aria:'Tamanho de aplicação',choices:[['','Todos'],...lineSizes]})}</td><td class="right" data-cost="${encode(line.id)}">${money(C.lineCost(line,a))}</td><td>${icon('Remover linha','×','cost-remove',line.id,'remove')}</td></tr>`;
+      return `<tr>${batchCell(line.id,line.name||'custo sem nome')}<td>${input(`${f}.name`,line.name,{table:true,disabled:true,aria:'Descrição do custo',placeholder:'Descrição'})}</td><td>${input(`${f}.type`,line.type,{table:true,disabled:true,aria:'Tipo de custo',choices:keys})}</td><td>${input(`${f}.basis`,line.basis,{table:true,aria:'Base de cobrança',choices:[['unit','Por peça'],['lay','Por enfesto'],['lot','Por lote']]})}</td><td>${input(`${f}.amount`,line.amount,{table:true,num:true,min:0,nullable:true,aria:'Consumo na cobrança'})}</td><td>${input(`${f}.unit`,line.unit,{table:true,disabled:true,aria:'Unidade do consumo',placeholder:'un.'})}</td><td>${input(`${f}.pack`,line.pack,{table:true,disabled:true,num:true,min:0.001,nullable:true,aria:'Conteúdo da compra'})}</td><td>${input(`${f}.price`,line.price,{table:true,disabled:true,num:true,min:0,nullable:true,aria:'Preço de compra'})}</td><td>${input(`${f}.model`,line.model||'',{table:true,aria:'Modelo de aplicação',choices:[['','Todos'],...modelOptions()]})}</td><td>${input(`${f}.size`,line.size,{table:true,disabled:line.basis!=='unit',aria:'Tamanho de aplicação',choices:[['','Todos'],...lineSizes]})}</td><td class="right" data-cost="${encode(line.id)}">${money(C.lineCost(line,a))}</td><td>${icon('Remover linha','×','cost-remove',line.id,'remove')}</td></tr>`;
     }).join('');
     const serviceOpen=$('#services-by-model')?.open;
     html('#custos',`<div class="section-head"><h2>Custos da simulação</h2><div class="inline-actions">${button('+ Insumo','cost-new','supply','small')}${button('+ Serviço','cost-new','service','small')}${button('+ Adicional','cost-new','extra','small')}${button('Usar item cadastrado','cost-catalog','','small')}</div></div><div class="cost-layout"><div data-batch-scope="costs">${batchBar('costs',rows)}<div class="table-wrap"><table class="sheet"><thead><tr>${batchHeader(rows)}<th class="description">Descrição</th><th>Tipo</th><th>Cobrança ${help('cobrança','Aplique o valor a cada peça completa, a cada enfesto usado ou uma vez ao lote simulado.')}</th><th>Consumo ${help('consumo de insumo ou serviço','Quantidade usada por peça, enfesto ou lote, conforme a cobrança.')}</th><th>Un.</th><th>Qtd. compra ${help('quantidade de compra','Quantidade que o preço de compra cobre. Para um pacote de 100 etiquetas, informe 100 e o preço do pacote.')}</th><th>Preço (R$)</th><th>Modelo ${help('modelo de aplicação','Escolha um modelo para lançar um custo exclusivo. Use Todos para compartilhar a cobrança.')}</th><th>Tamanho</th><th class="right">Subtotal</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="12" class="empty">Adicione insumos, serviços ou custos adicionais.</td></tr>'}</tbody></table></div></div><aside id="cost-totals" class="totals"></aside></div><div id="model-costs"></div>`);
@@ -2977,6 +3298,11 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       ${serviceRows?`<details class="foldout" id="services-by-model" ${serviceOpen?'open':''}><summary>Serviços por modelo</summary><div class="table-wrap"><table class="sheet"><thead><tr><th>Modelo</th><th>Serviço</th><th>Cobrança</th><th class="right">Subtotal</th></tr></thead><tbody>${serviceRows}</tbody></table></div></details>`:''}`);
   }
 
+  function addCost(entry){
+    state.costs.push({...entry,id:C.id('custo'),size:'',model:'',catalogId:entry.id});
+    changed();
+  }
+
   function chooseCostFromCatalog() {
     const entries=currentCatalog().costs;
     if(!entries.length)return toast('Cadastre um insumo, serviço ou adicional com descrição para reutilizá-lo.');
@@ -2984,12 +3310,11 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     modal('Usar item cadastrado',modalField('Item do catálogo','catalogId',entries[0].id,{choices}),'Adicionar ao custo',f=>{
       const entry=entries.find(item=>item.id===f.catalogId);
       if(!entry)throw Error('Selecione um insumo ou serviço da biblioteca.');
-      state.costs.push({...entry,id:C.id('custo'),size:'',model:'',catalogCopy:true});
-      changed();
+      addCost(entry);
     });
   }
 
-  const catalogCollection=tab=>tab==='materials'?'materials':'costs';
+  const catalogCollection=tab=>['materials','models','spreads','rolls'].includes(tab)?tab:'costs';
   const pairKey=(tab,id)=>JSON.stringify([tab,id]);
   const batchHeader=available=>`<th class="batch-cell"><input type="checkbox" data-batch-all aria-label="Selecionar todos" ${available?'':'disabled'}></th>`;
   const batchCell=(id,name)=>`<td class="batch-cell"><input type="checkbox" data-batch-item value="${encode(id)}" aria-label="Selecionar ${encode(name)}"></td>`;
@@ -3018,7 +3343,8 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     if(!ids.length)return;
     const handlers={
       projects:confirmProjectDeletion,panels:deletePanels,costs:removeCostLine,
-      'project-materials':deleteProjectMaterial,'project-rolls':deleteProjectRoll,models:deleteModel,
+      'model-patterns':ids=>deleteGlobalPanels(group.dataset.model,ids),
+      'model-exports':ids=>deleteGlobalGrading(group.dataset.model,ids),
       'grading-exports':deleteGradingExports,scenarios:deleteScenarios,risks:deleteRisks
     };
     if(scope.startsWith('catalog-'))return deleteCatalogItems(scope.slice(8),ids);
@@ -3031,31 +3357,36 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   function catalogList(tab='materials') {
     if(!catalogTabs.some(([id])=>id===tab))tab='materials';
     const tabs=catalogTabs.map(([id,label])=>`<button type="button" class="button small ${id===tab?'selected':''}" data-action="catalog-list" data-value="${id}" aria-pressed="${id===tab}">${label}</button>`).join('');
-    if(tab==='project'){
-      const materials=state.materials.map(m=>registerRow(m.id,m.name,figure(m.width/10,'cm'),button('Editar','project-material-edit',m.id,'small')+button('Excluir do projeto','project-material-delete',m.id,'small danger'))).join('');
-      const rolls=state.rolls.map(r=>registerRow(r.id,r.name,state.materials.find(m=>m.id===r.material)?.name||'Tecido sem vínculo',button('Editar','project-roll-edit',r.id,'small')+button('Excluir','project-roll-delete',r.id,'small danger'))).join('');
-      const models=state.models.map(m=>registerRow(m.id,m.name,`${state.panels.filter(p=>C.modelOf(p)===m.id).length} molde(s)`,button('Editar','model-edit',m.id,'small')+button('Excluir','model-delete',m.id,'small danger'))).join('');
-      const restoreGrading=state.gradingExports?.length?state.gradingExports.map((item,index)=>registerRow(index,item.name,'Par DXF e RUL',button('DXF','grading-download',index+':dxf','small')+button('RUL','grading-download',index+':rul','small')+button('Excluir','grading-export-delete',index,'small danger'))).join(''):'';
-      const contents=tableForItems('project-materials','Tecidos do projeto',button('+ Tecido','material-new','','small'),materials,'Nenhum tecido neste projeto.')
-        +tableForItems('project-rolls','Rolos',button('+ Rolo','roll-new','','small',!state.materials.length),rolls,'Nenhum rolo cadastrado.')
-        +tableForItems('models','Modelos',button('+ Modelo','model-new','','small')+button('Biblioteca de moldes','panels','','small'),models,'Nenhum modelo cadastrado.')
-        +(restoreGrading?tableForItems('grading-exports','Arquivos de graduação', '',restoreGrading,''):'');
-      modal('Cadastros',`<div class="inline-actions register-tabs">${tabs}</div>${contents}<div class="inline-actions register-links"><a class="button small" data-action="jump-project-section" data-value="mesa" href="#mesa">Cenários e riscos</a><a class="button small" data-action="jump-project-section" data-value="custos" href="#custos">Custos do projeto</a></div>`,'',null,true);
-      return;
-    }
-    const entries=currentCatalog()[catalogCollection(tab)].filter(item=>tab==='materials'||item.type===tab);
+
+
+    const group=catalogCollection(tab);
+    const entries=currentCatalog()[group].filter(item=>group!=='costs'||item.type===tab);
     const rows=entries.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(item=>{
       const price=item.price==null?'Preço a preencher':money(item.price);
-      const detail=tab==='materials'?`${figure(item.width/10,'cm')} · ${item.type==='tube'?'Tubular':'Aberto'} · ${price}${item.price==null?'':' / '+item.priceUnit}`:`${new Map(costBases).get(item.basis)||'Por peça'} · ${price}`;
+      const details={
+        materials:()=>`${figure(item.width/10,'cm')} · ${item.type==='tube'?'Tubular':'Aberto'} · ${price}${item.price==null?'':' / '+item.priceUnit}`,
+        models:()=>`${item.panels?.length??0} molde(s)`,
+        spreads:()=>`${item.table==null?'Mesa sem limite':figure(item.table/1000,'m')} · ${item.layers} camada(s)`,
+        rolls:()=>currentCatalog().materials.find(row=>row.id===item.fabricId)?.name??'Tecido removido',
+        costs:()=>`${new Map(costBases).get(item.basis)||'Por peça'} · ${price}`
+      };
+      const detail=details[group]();
       const key=pairKey(tab,item.id);
       return registerRow(item.id,item.name,detail,button('Editar','catalog-edit',key,'small')+button('Excluir do catálogo','catalog-delete',key,'small danger'));
     }).join('');
-    const title=new Map(catalogTabs).get(tab), singular=tab==='materials'?'Tecido':new Map(costKinds).get(tab);
-    modal('Cadastros',`<div class="inline-actions register-tabs">${tabs}</div><p class="secondary">Use os itens do catálogo em qualquer projeto. Alterações no cadastro valem para as próximas cópias.</p>${tableForItems('catalog-'+tab,title,button('+ '+singular,'catalog-new',tab,'small main'),rows,'Nenhum item cadastrado.')}`,'',null,true);
+    const title=new Map(catalogTabs).get(tab), singular={materials:'Tecido',models:'Modelo',spreads:'Enfesto',rolls:'Rolo'}[tab]??new Map(costKinds).get(tab);
+    modal('Cadastros',`<div class="inline-actions register-tabs">${tabs}</div><p class="secondary">Disponível para todos os seus projetos.</p>${tableForItems('catalog-'+tab,title,button('+ '+singular,'catalog-new',tab,'small main'),rows,'Nenhum item cadastrado.')}`,'',null,true);
   }
 
-  function catalogItemEditor(tab,current){
+  function requireUnique(group,name,id,type){
+    if(currentCatalog()[group].some(row=>row.id!==id&&(type==null||row.type===type)&&CutCatalog.fold(row.name)===CutCatalog.fold(name)))throw Error('Já existe um cadastro com este nome.');
+  }
+
+  function catalogItemEditor(tab,current,use=false){
     if(tab==='materials')return editMaterial(current,true);
+    if(tab==='models')return modelModal(current);
+    if(tab==='spreads')return editSpread(current);
+    if(tab==='rolls')return editRoll(current,true);
     const item=current||{id:C.id('catalogo-custo'),type:tab,name:'',basis:tab==='extra'?'lot':'unit',amount:1,unit:'un.',pack:1,price:null};
     modal(current?'Editar item do catálogo':'Cadastrar item reutilizável',`<div class="field-grid three">
       ${modalField('Nome','name',item.name,{required:true,max:100})}${modalField('Tipo','type',item.type,{choices:costKinds})}${modalField('Cobrança','basis',item.basis,{choices:costBases})}
@@ -3063,7 +3394,10 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       </div>`,'Salvar cadastro',f=>{
       const record={id:item.id,name:requiredText(f.name,'o nome'),type:f.type,basis:f.basis,amount:checked(f.amount,'a quantidade usada'),
         unit:f.unit.trim(),pack:checked(f.pack,'a quantidade na compra',.001),price:checked(f.price,'o preço',0,true),catalogUpdated:Date.now()};
-      return saveCatalog(catalog=>({...catalog,costs:[...catalog.costs.filter(row=>row.id!==record.id),record]}),record.type);
+      requireUnique('costs',record.name,record.id,record.type);
+      return saveCatalog(catalog=>CutCatalog.replace(catalog,'costs',record),record.type,use?()=>{
+        addCost(record);dialog.close();return false;
+      }:null);
     });
   }
 
@@ -3074,9 +3408,9 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
 
   function deleteCatalogItems(tab,ids){
     const collection=catalogCollection(tab);
-    const items=selectedRecords(currentCatalog()[collection].filter(item=>tab==='materials'||item.type===tab),selectedKeys(ids));
+    const items=selectedRecords(currentCatalog()[collection].filter(item=>collection!=='costs'||item.type===tab),selectedKeys(ids));
     confirmRemoval('Excluir do catálogo',items.map(item=>item.name),'Os itens selecionados saem do catálogo. As cópias já usadas nos projetos são preservadas.',
-      ()=>saveCatalog(catalog=>CutData.removeCatalogItems(catalog,collection,items.map(item=>item.id)),tab));
+      ()=>saveCatalog(catalog=>CutCatalog.remove(catalog,collection,items.map(item=>item.id)),tab));
   }
 
   function confirmRemoval(title,name,description,remove){
@@ -3087,47 +3421,18 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     $('#dialog-form button[type=submit]').classList.add('delete-confirm');
   }
 
-  function keepCurrentCatalog(){
-    const catalog=currentCatalog();
-    if(dataFile)dataFile.data={...dataFile.data,catalog};
-    else browserCatalog=catalog;
-  }
 
-  function deleteProjectMaterial(ids){
-    const keys=selectedKeys(ids), items=selectedRecords(state.materials,keys);
-    const risks=state.scenarios.flatMap(s=>s.risks).filter(r=>keys.has(r.material));
-    const linked=new Set([...state.panels.map(p=>p.material),...state.rolls.map(r=>r.material),...risks.filter(r=>r.items.length).map(r=>r.material)]);
-    const blocked=items.filter(item=>linked.has(item.id));
-    if(blocked.length)return toast(`Retire ou altere os vínculos com moldes, rolos ou riscos antes de excluir: ${blocked.map(item=>item.name).join(', ')}.`);
-    confirmRemoval(items.length===1?'Excluir tecido do projeto':'Excluir tecidos do projeto',items.map(m=>m.name),'Os enfestos vazios que usam esses tecidos ficarão sem tecido selecionado. Os cadastros reutilizáveis são gerenciados no catálogo.',()=>{
-      keepCurrentCatalog();
-      state.materials=state.materials.filter(m=>!keys.has(m.id));
-      for(const r of risks){r.material='';r.roll='';delete r.composition;}
-      if(keys.has(materialId)){materialId='';rollId='';}
-      changed();catalogList('project');return false;
-    });
-  }
-
-  function deleteProjectRoll(ids){
-    const keys=selectedKeys(ids), rolls=selectedRecords(state.rolls,keys);
-    confirmRemoval(rolls.length===1?'Excluir rolo':'Excluir rolos',rolls.map(r=>r.name),'Os enfestos vinculados passarão a usar a largura, o rendimento e o preço do tecido. Confira o encaixe e o custo após a exclusão.',()=>{
-      state.rolls=state.rolls.filter(r=>!keys.has(r.id));
-      for(const s of state.scenarios)for(const r of s.risks)if(keys.has(r.roll))r.roll='';
-      if(keys.has(rollId))rollId='';
-      changed();catalogList('project');return false;
-    });
-  }
 
   function deleteModel(ids){
     const keys=selectedKeys(ids), models=selectedRecords(state.models,keys);
-    const linked=new Set([...state.panels.map(C.modelOf),...state.costs.map(line=>line.model)]);
-    const blocked=models.filter(model=>linked.has(model.id));
-    if(blocked.length)return toast(`Remova ou transfira os moldes e custos vinculados a: ${blocked.map(m=>m.name).join(', ')}.`);
     if(!models.length)return;
     const prefixes=[...keys].map(key=>`[${JSON.stringify(key)},`);
-    confirmRemoval(models.length===1?'Excluir modelo':'Excluir modelos',models.map(m=>m.name),'Ao excluir todos os modelos, o projeto recebe um modelo principal vazio.',()=>{
+    confirmRemoval('Remover modelo do projeto',models.map(m=>m.name),'Os moldes e os custos atribuídos ao modelo serão retirados desta simulação. O cadastro global será preservado.',()=>{
+      const panels=new Set(state.panels.filter(p=>keys.has(C.modelOf(p))).map(p=>p.id));
+      state.panels=state.panels.filter(p=>!panels.has(p.id));
+      state.costs=state.costs.filter(p=>!keys.has(p.model));
+      for(const scenario of state.scenarios)for(const risk of scenario.risks)risk.items=risk.items.filter(p=>!panels.has(p.panel));
       state.models=state.models.filter(item=>!keys.has(item.id));
-      if(!state.models.length)state.models.push({id:C.BASE_MODEL,name:'Modelo principal'});
       state.grade=state.grade.filter(item=>!keys.has(C.modelOf(item)));
       for(const s of state.scenarios){
         if(s.grade)s.grade=s.grade.filter(item=>!keys.has(C.modelOf(item)));
@@ -3135,14 +3440,13 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
           r.composition=Object.fromEntries(Object.entries(r.composition).filter(([entry])=>!prefixes.some(prefix=>entry.startsWith(prefix))));
         }
       }
-      changed();catalogList('project');return false;
+      changed();panelList();return false;
     });
   }
 
   function removeCostLine(ids){
     const keys=selectedKeys(ids), lines=selectedRecords(state.costs,keys);
     confirmRemoval('Remover da simulação',lines.map(line=>line.name||'Custo sem nome'),'A remoção afeta os custos deste projeto. Cadastros reutilizáveis podem ser excluídos em Cadastros.',()=>{
-      keepCurrentCatalog();
       state.costs=state.costs.filter(row=>!keys.has(row.id));
       changed();
     });
@@ -3153,7 +3457,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const items=selectedRecords(state.gradingExports??[],keys,(_,index)=>String(index));
     confirmRemoval(items.length===1?'Excluir exportação':'Excluir exportações',items.map(item=>item.name),'Os moldes graduados continuam no projeto. Os pares de arquivos selecionados serão removidos.',()=>{
       state.gradingExports=state.gradingExports.filter((_,index)=>!keys.has(String(index)));
-      changed();catalogList('project');return false;
+      changed();panelList();return false;
     });
   }
 
@@ -3184,28 +3488,55 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
   }
 
   function editMaterial(current,inCatalog=false) {
-    const m=current?{...current}:{id:C.id(inCatalog?'catalogo-tecido':'tecido'),name:'',type:'open',priceUnit:'kg'};
+    const record=current&&!inCatalog?currentCatalog().materials.find(row=>row.id===current.catalogId):current;
+    const m={...(record??current??{name:'',type:'open',priceUnit:'kg'}),id:record?.id??current?.catalogId??C.id('catalogo-tecido')};
+    delete m.catalogId;
+    delete m.catalogCopy;
     modal(current?'Configurar tecido':'Adicionar tecido',`<div class="field-grid three">${modalField('Nome do tecido','name',m.name,{required:true})}${modalField('Apresentação','type',m.type,{choices:[['open','Aberto'],['tube','Tubular']]})}${modalField('Largura física (cm)','width',m.width==null?'':m.width/10,{num:true,required:true})}${modalField('Margem superior (mm)','left',m.left,{num:true})}${modalField('Margem inferior (mm)','right',m.right,{num:true})}${modalField('Folga entre moldes (mm)','gap',m.gap,{num:true})}${modalField('Gramatura (g/m²)','gsm',m.gsm,{num:true})}${modalField('Rendimento medido (m/kg)','yieldMeasured',m.yieldMeasured,{num:true})}${modalField('Rendimento do fornecedor (m/kg)','yieldSupplier',m.yieldSupplier,{num:true})}${modalField('Preço de compra (R$)','price',m.price,{num:true})}${modalField('Unidade de compra','priceUnit',m.priceUnit,{choices:[['kg','Quilograma'],['m','Metro']]})}</div><div class="field-grid two">${modalField('Regra do fio','grainPolicy',m.grainPolicy||'both',{choices:[['both','Permite os dois sentidos'],['directed','Sentido único']]})}${modalField('Seta do tecido','grainDirection',m.grainDirection||'forward',{choices:[['forward','Ao longo do rolo · direita'],['reverse','Ao longo do rolo · esquerda']]})}</div><p class="secondary">Para tecido tubular, informe a largura deitada do tubo. Margens e folga em branco serão salvas como 0 mm.</p>`, 'Salvar tecido', f=>{
       const width=checked(f.width,'a largura',1)*10,left=checked(f.left,'a margem superior',0,true)??0,right=checked(f.right,'a margem inferior',0,true)??0;
       if(width<=left+right||width>20000)throw Error('As margens devem deixar uma largura útil positiva e a largura máxima é 2.000 cm.');
       Object.assign(m,{name:requiredText(f.name,'o nome do tecido'),type:f.type,width,left,right,gap:checked(f.gap,'a folga',0,true)??0,gsm:checked(f.gsm,'a gramatura',0.001,true),yieldMeasured:checked(f.yieldMeasured,'o rendimento medido',0.001,true),yieldSupplier:checked(f.yieldSupplier,'o rendimento do fornecedor',0.001,true),price:checked(f.price,'o preço',0,true),priceUnit:f.priceUnit,grainPolicy:f.grainPolicy,grainDirection:f.grainDirection,catalogUpdated:Date.now()});
-      if(inCatalog)return saveCatalog(catalog=>({...catalog,materials:[...catalog.materials.filter(row=>row.id!==m.id),m]}),'materials');
-      if(current){Object.assign(current,m);activateFabric(current);}
-      else{state.materials.push(m);activateFabric(m);}
+      requireUnique('materials',m.name,m.id);
+      return saveCatalog(catalog=>CutCatalog.replace(catalog,'materials',m),'materials',inCatalog?null:()=>{
+        const local=current??useFabric(m.id);
+        Object.assign(local,m,{id:local.id,catalogId:m.id});
+        activateFabric(local);
+        dialog.close();
+        return false;
+      });
     });
   }
 
-  function editRoll(current) {
-    if(!state.materials.length)return toast('Selecione ou cadastre um tecido primeiro.');
-    const r=current || {id:C.id('rolo'),material:mat()?.id||state.materials[0].id,name:'',balance:null,balanceUnit:'kg',width:null,price:null,priceUnit:'',yieldMeasured:null,reserve:0};
-    const fabric=current?'':modalField('Tecido do rolo','material',r.material,{choices:state.materials.map(m=>[m.id,m.name])});
-    modal(current?'Opções do rolo':'Adicionar rolo',`<div class="field-grid two">${fabric}${modalField('Identificação','name',r.name,{required:true})}${modalField('Largura própria (cm)','width',r.width==null?'':r.width/10,{num:true,placeholder:'Usar largura do tecido'})}${modalField('Preço deste rolo (R$)','price',r.price,{num:true,placeholder:'Usar preço do tecido'})}${modalField('Unidade do preço','priceUnit',r.priceUnit,{choices:[['','Usar unidade do tecido'],['kg','Quilograma'],['m','Metro']]})}${modalField('Rendimento medido (m/kg)','yieldMeasured',r.yieldMeasured,{num:true,placeholder:'Usar rendimento do tecido'})}${modalField('Margem adicional de tecido (m)','reserve',r.reserve,{num:true})}</div>${current?button('Excluir rolo','project-roll-delete',r.id,'small danger'):''}`, 'Salvar rolo', f=>{
-      const m=state.materials.find(item=>item.id===(current?r.material:f.material));
-      if(!m)throw Error('Selecione o tecido deste rolo.');
-      const width=checked(f.width,'a largura',1,true);if(width!=null && (width*10<=m.left+m.right||width>2000))throw Error('A largura do rolo precisa comportar as margens e ter até 2.000 cm.');
-      const price=checked(f.price,'o preço',0,true);
-      Object.assign(r,{material:m.id,name:requiredText(f.name,'a identificação'),width:width==null?null:width*10,price,priceUnit:price==null?'':f.priceUnit,yieldMeasured:checked(f.yieldMeasured,'o rendimento',0.001,true),reserve:checked(f.reserve,'a margem adicional')});
-      if(!current)state.rolls.push(r);materialId=m.id;rollId=r.id;changed();
+
+  function rollSnapshot(record,material){
+    const {fabricId,...fields}=record;
+    return {...fields,id:C.id('rolo'),catalogId:record.id,material};
+  }
+
+  function editRoll(current,inCatalog=false){
+    const fabrics=currentCatalog().materials;
+    if(!fabrics.length)return editMaterial(null,inCatalog);
+    const original=inCatalog?current:currentCatalog().rolls.find(row=>row.id===current?.catalogId);
+    const r={...{name:'',width:null,price:null,priceUnit:'',yieldMeasured:null,reserve:0},
+      ...(original??current??{}),id:original?.id??C.id('rolo-cat')};
+    const defaultFabric=original?.fabricId??mat()?.catalogId??fabrics[0].id;
+    const fabric=modalField('Tecido do rolo','fabric',defaultFabric,{choices:fabrics.map(m=>[m.id,m.name])});
+    modal(current?'Configurar rolo':'Cadastrar rolo',`<div class="field-grid two">${fabric}${modalField('Identificação','name',r.name,{required:true})}${modalField('Largura própria (cm)','width',r.width==null?'':r.width/10,{num:true,placeholder:'Usar largura do tecido'})}${modalField('Preço deste rolo (R$)','price',r.price,{num:true,placeholder:'Usar preço do tecido'})}${modalField('Unidade do preço','priceUnit',r.priceUnit,{choices:[['','Usar unidade do tecido'],['kg','Quilograma'],['m','Metro']]})}${modalField('Rendimento medido (m/kg)','yieldMeasured',r.yieldMeasured,{num:true,placeholder:'Usar rendimento do tecido'})}${modalField('Margem adicional de tecido (m)','reserve',r.reserve,{num:true})}</div>`,'Salvar rolo',f=>{
+      const fabric=fabrics.find(item=>item.id===f.fabric);
+      if(!fabric)throw Error('Selecione o tecido deste rolo.');
+      const width=checked(f.width,'a largura',1,true);
+      if(width!=null&&(width*10<=fabric.left+fabric.right||width>2000))throw Error('A largura do rolo precisa comportar as margens e ter até 2.000 cm.');
+      const name=requiredText(f.name,'a identificação'),price=checked(f.price,'o preço',0,true);
+      if(currentCatalog().rolls.some(row=>row.id!==r.id&&row.fabricId===fabric.id&&CutCatalog.fold(row.name)===CutCatalog.fold(name)))throw Error('Já existe um rolo com este nome para o tecido.');
+      const record={id:r.id,name,fabricId:fabric.id,width:width==null?null:width*10,price,priceUnit:price==null?'':f.priceUnit,
+        yieldMeasured:checked(f.yieldMeasured,'o rendimento',0.001,true),reserve:checked(f.reserve,'a margem adicional')};
+      return saveCatalog(c=>CutCatalog.replace(c,'rolls',record),'rolls',inCatalog?null:()=>{
+        const material=useFabric(fabric.id);
+        const local=state.rolls.find(row=>row.catalogId===record.id&&row.material===material.id);
+        Object.assign(local,rollSnapshot(record,material.id),{id:current?.material===material.id?current.id:local.id});
+        if(current&&current!==local&&current.id===local.id)state.rolls=state.rolls.filter(row=>row!==current);
+        materialId=material.id;rollId=local.id;changed();dialog.close();return false;
+      });
     });
   }
 
@@ -3234,7 +3565,49 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     form.elements.limitMode.onchange=refresh;refresh();
   }
 
+
+  function editSpread(current,use=false){
+    const ref=risk();
+    const item=current??{name:'',table:use?state.table:null,maxLayers:use?state.maxLayers:80,
+      layers:use?ref?.layers??1:1,start:use?ref?.start??30:30,end:use?ref?.end??30:30};
+    modal(current?'Editar enfesto':'Cadastrar enfesto',`<div class="field-grid three">
+      ${modalField('Nome','name',item.name,{required:true,max:80})}
+      ${modalField('Comprimento da mesa','limitMode',item.table==null?'free':'fixed',{choices:[['free','Sem limite'],['fixed','Definir limite físico']]})}
+      ${modalField('Comprimento máximo (m)','length',item.table==null?'':item.table/1000,{num:true})}
+      ${modalField('Máximo de camadas','maxLayers',item.maxLayers,{num:true})}
+      ${modalField('Camadas','layers',item.layers,{num:true})}
+      ${modalField('Margem inicial (mm)','start',item.start,{num:true})}
+      ${modalField('Margem final (mm)','end',item.end,{num:true})}
+      </div>`,'Salvar enfesto',f=>{
+      const table=f.limitMode==='free'?null:checked(f.length,'o comprimento da mesa',0.1)*1000;
+      const name=requiredText(f.name,'o nome do enfesto'),id=current?.id??C.id('enfesto-cat');
+      const maxLayers=checked(f.maxLayers,'o máximo de camadas',1,false,true),layers=checked(f.layers,'as camadas',1,false,true);
+      const start=checked(f.start,'a margem inicial'),end=checked(f.end,'a margem final');
+      if(maxLayers>10000||layers>maxLayers||table!=null&&start+end>=table)throw Error('Revise as camadas e o comprimento útil da mesa.');
+      requireUnique('spreads',name,id);
+      return saveCatalog(c=>CutCatalog.replace(c,'spreads',{id,name,table,maxLayers,layers,start,end}),'spreads');
+    });
+    const form=$('#dialog-form');
+    const refresh=()=>{form.elements.namedItem('length').disabled=form.elements.limitMode.value==='free';};
+    form.elements.limitMode.onchange=refresh;refresh();
+  }
+
+  function applySpread(id){
+    if(!id)return;
+    const template=currentCatalog().spreads.find(item=>item.id===id),target=risk();
+    if(!template||!target)return;
+    const {table,maxLayers,layers,start,end}=template;
+    const other=state.scenarios.flatMap(s=>s.risks).filter(ref=>ref!==target);
+    if(other.some(r=>r.layers>maxLayers||table!=null&&r.start+r.end>=table)){
+      renderSettings();throw Error('O limite do enfesto não comporta os outros riscos deste projeto.');
+    }
+    state.table=table;state.maxLayers=maxLayers;
+    Object.assign(target,{layers,start,end,spreadId:id});
+    changed();
+  }
+
   function chooseRisk(key) {state.selectedRisk=key;materialId=risk()?.material||materialId;rollId=risk()?.roll;selected=null;undo=[];upcoming=null;fitDesk=false;currentDeskKey='';$('#plot-scroller').scrollLeft=0;}
+
   function selectedHistory() {return {riskId:risk().id,items:C.clone(risk().items),composition:risk().composition};}
 
   function parseManual(value) {
@@ -3265,12 +3638,15 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     return valid?[start,end]:null;
   }
 
-  function panelModal(panel = null, duplicate = false) {
-    if(!state.materials.length)return toast('Cadastre um tecido primeiro.');
-    const p=panel?C.clone(panel):{name:'',model:state.models[0].id,size:state.grade[0]?.size||'Único',material:risk()?.material||mat()?.id||state.materials[0].id,qty:1,side:'any',fold:'none',angles:[0,180],flip:false,points:[[0,0],[300,0],[300,180],[0,180]]};
+  function panelModal(panel = null, duplicate = false, catalogModel = null) {
+    if(!catalogModel&&!state.models.length)return pickModel();
+    const modelChoices=catalogModel?[[catalogModel.id,catalogModel.name]]:modelOptions();
+    const fabricChoices=(catalogModel?currentCatalog().materials:state.materials).map(m=>[m.id,m.name]);
+    const p=panel?C.clone(panel):{name:'',model:modelChoices[0][0],size:catalogModel?'Único':state.grade[0]?.size||'Único',material:catalogModel?'':risk()?.material||mat()?.id||state.materials[0]?.id||'',qty:1,side:'any',fold:'none',angles:[0,180],flip:false,points:[[0,0],[300,0],[300,180],[0,180]]};
+    if(catalogModel){p.model=catalogModel.id;p.material=p.fabricId??'';}
     const b=C.box(p.points);
     const flag=p.angles.includes(180)?'0,180':'0';
-    modal(panel&&!duplicate?'Editar molde':'Adicionar molde',`<div class="field-grid three">${modalField('Nome do painel','name',p.name,{required:true})}${modalField('Modelo','model',C.modelOf(p),{choices:modelOptions()})}${modalField('Tamanho','size',p.size,{required:true})}${modalField('Tecido','material',p.material,{choices:state.materials.map(m=>[m.id,m.name])})}${modalField('Qtd. por peça (ou pares)','qty',p.qty,{num:true})}${modalField('Inversão no fio','angles',flag,{choices:[['0','Manter direção da seta'],['0,180','Permitir inversão de 180°']]})}${modalField('Lateralidade','side',p.side,{choices:[['any','Intercambiável'],['pair','Par esquerdo/direito'],['fixed','Lado definido']]})}${modalField('Dobra do tubular','fold',p.fold,{choices:[['none','Sem dobra'],['near','Dobra superior'],['far','Dobra inferior']]})}${modalField('Espelhamento avulso','flip',p.flip?'yes':'no',{choices:[['no','Bloqueado'],['yes','Permitido']]})}${modalField('Contorno','shape',panel?'points':'rect',{choices:[['rect','Retângulo'],['points','Pontos e curvas']]})}</div><div class="editor-grid"><div><div class="field-grid two">${modalField('Comprimento (mm)','xsize',b[2]-b[0],{num:true})}${modalField('Largura (mm)','ysize',b[3]-b[1],{num:true})}</div><label class="field hidden" id="point-fields">Contorno em mm<textarea name="points" rows="6" spellcheck="false">${encode(p.points.map(([x,y])=>`${Number(x.toFixed(4))} ${Number(y.toFixed(4))}`).join('\n'))}</textarea><small>Um ponto X Y por linha. Use Q para curva quadrática ou C para cúbica, seguidos dos controles e do ponto final.</small></label><p class="secondary" id="editor-measure"></p></div><div><div class="editor-preview" id="editor-preview"></div><button type="button" id="draw-panel" class="button small hidden">Traçar novo contorno</button></div></div><div class="grain-editor"><h3>Seta do fio no molde</h3><div class="field-grid three">${modalField('Início X Y (mm)','grainStart',p.grain?.[0]?.join(' ')||'',{placeholder:'Ex. 20 60'})}${modalField('Ponta X Y (mm)','grainEnd',p.grain?.[1]?.join(' ')||'',{placeholder:'Ex. 160 60'})}${modalField('Conferência','confirmGrain',p.grainConfirmed?'yes':'no',{choices:[['no','A confirmar'],['yes','Fio confirmado']]})}</div><button type="button" class="button small" id="mark-grain">Marcar dois pontos na prévia</button></div>${panel&&!duplicate?`<div class="inline-actions">${button('Duplicar molde','panel-dup',p.id,'small')}${button('Excluir molde','panel-delete',p.id,'small danger')}</div>`:''}`, 'Salvar molde', f=>{
+    modal(panel&&!duplicate?'Editar molde':'Adicionar molde',`<div class="field-grid three">${modalField('Nome do painel','name',p.name,{required:true})}${modalField('Modelo','model',C.modelOf(p),{choices:modelChoices})}${modalField('Tamanho','size',p.size,{required:true})}${modalField('Tecido','material',p.material,{choices:[['','Definir no enfesto'],...fabricChoices]})}${modalField('Qtd. por peça (ou pares)','qty',p.qty,{num:true})}${modalField('Inversão no fio','angles',flag,{choices:[['0','Manter direção da seta'],['0,180','Permitir inversão de 180°']]})}${modalField('Lateralidade','side',p.side,{choices:[['any','Intercambiável'],['pair','Par esquerdo/direito'],['fixed','Lado definido']]})}${modalField('Dobra do tubular','fold',p.fold,{choices:[['none','Sem dobra'],['near','Dobra superior'],['far','Dobra inferior']]})}${modalField('Espelhamento avulso','flip',p.flip?'yes':'no',{choices:[['no','Bloqueado'],['yes','Permitido']]})}${modalField('Contorno','shape',panel?'points':'rect',{choices:[['rect','Retângulo'],['points','Pontos e curvas']]})}</div><div class="editor-grid"><div><div class="field-grid two">${modalField('Comprimento (mm)','xsize',b[2]-b[0],{num:true})}${modalField('Largura (mm)','ysize',b[3]-b[1],{num:true})}</div><label class="field hidden" id="point-fields">Contorno em mm<textarea name="points" rows="6" spellcheck="false">${encode(p.points.map(([x,y])=>`${Number(x.toFixed(4))} ${Number(y.toFixed(4))}`).join('\n'))}</textarea><small>Um ponto X Y por linha. Use Q para curva quadrática ou C para cúbica, seguidos dos controles e do ponto final.</small></label><p class="secondary" id="editor-measure"></p></div><div><div class="editor-preview" id="editor-preview"></div><button type="button" id="draw-panel" class="button small hidden">Traçar novo contorno</button></div></div><div class="grain-editor"><h3>Seta do fio no molde</h3><div class="field-grid three">${modalField('Início X Y (mm)','grainStart',p.grain?.[0]?.join(' ')||'',{placeholder:'Ex. 20 60'})}${modalField('Ponta X Y (mm)','grainEnd',p.grain?.[1]?.join(' ')||'',{placeholder:'Ex. 160 60'})}${modalField('Conferência','confirmGrain',p.grainConfirmed?'yes':'no',{choices:[['no','A confirmar'],['yes','Fio confirmado']]})}</div><button type="button" class="button small" id="mark-grain">Marcar dois pontos na prévia</button></div>${panel&&!duplicate&&!catalogModel?`<div class="inline-actions">${button('Duplicar molde','panel-dup',p.id,'small')}${button('Excluir molde','panel-delete',p.id,'small danger')}</div>`:''}`, 'Salvar molde', f=>{
       const size=requiredText(f.size,'o tamanho'),name=requiredText(f.name,'o nome do molde');
       const points=f.shape==='rect'?C.normalize([[0,0],[checked(f.xsize,'o comprimento',0.1),0],[checked(f.xsize,'o comprimento',0.1),checked(f.ysize,'a largura',0.1)],[0,checked(f.ysize,'a largura',0.1)]]):parseManual(f.points);
       const angles=f.angles.split(',').map(Number),qty=checked(f.qty,'a quantidade por peça',1,false,true);
@@ -3282,8 +3658,15 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
         delete updated.sourcePanel;
         delete updated.family;
       }
+      if(catalogModel){
+        const {model:localModel,material,...fields}=updated;
+        const record={...catalogModel,panels:[...catalogModel.panels.filter(p=>p.id!==updated.id),{...fields,fabricId:material}]};
+        return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{modelModal(record);return false;});
+      }
       if(!state.grade.some(row=>C.keyOf(row)===C.keyOf(updated)))state.grade.push({size,qty:1,model:f.model});
+      if(!panel||duplicate||C.modelOf(panel)!==f.model)delete updated.templateId;
       if(panel&&!duplicate)state.panels[state.panels.findIndex(x=>x.id===p.id)]=updated; else state.panels.push(updated);
+      recordPatternEdits([updated.id]);
       changed();
       if(!panel||duplicate){
         exportPanelDialog(updated.id);
@@ -3357,18 +3740,19 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
       });
   }
 
-  function exportPanelDialog(id){
-    const panel=getPanel(id);
+  function exportPanelDialog(id,record){
+    const panels=record?record.panels.map(p=>({...p,model:record.id,material:p.fabricId})):state.panels;
+    const panel=panels.find(p=>p.id===id);
     if(!panel)return;
-    const model=C.modelName(state,panel);
-    const report=CutGrading.exportPanel(panel,state.panels,`${model} - ${panel.name} - ${panel.size}`);
+    const model=record?.name??C.modelName(state,panel);
+    const report=CutGrading.exportPanel(panel,panels,`${model} - ${panel.name} - ${panel.size}`);
     const files={'dxf':report.dxf};
     let grade='';
     if(report.pair){
       files.base=files.rul=report.pair;
       grade=`<div class="foldout export-grade"><h3>Graduação</h3><p class="secondary">Base ${encode(report.base)} · Tamanhos ${encode(report.order.join(', '))}. Guarde o DXF-base e o RUL juntos, com o mesmo nome.</p><div class="inline-actions"><button type="button" class="button" data-panel-download="base">Baixar DXF-base</button><button type="button" class="button" data-panel-download="rul">Baixar RUL</button></div></div>`;
     }else grade='<p class="secondary">O RUL ficará disponível quando este molde tiver regras de graduação válidas.</p>';
-    modal('Exportar molde',`<p><strong>${encode(model)} · ${encode(panel.name)} · ${encode(panel.size)}</strong></p><div class="inline-actions"><button type="button" class="button main" data-panel-download="dxf">Baixar DXF do tamanho ${encode(panel.size)}</button>${button('Biblioteca de moldes','panels','','small')}</div>${grade}`);
+    modal('Exportar molde',`<p><strong>${encode(model)} · ${encode(panel.name)} · ${encode(panel.size)}</strong></p><div class="inline-actions"><button type="button" class="button main" data-panel-download="dxf">Baixar DXF do tamanho ${encode(panel.size)}</button>${record?button('Voltar ao modelo','catalog-edit',pairKey('models',record.id),'small'):button('Biblioteca de moldes','panels','','small')}</div>${grade}`);
     for(const control of dialog.querySelectorAll('[data-panel-download]'))control.onclick=()=>{
       const key=control.dataset.panelDownload, format=key==='rul'?'rul':'dxf', file=files[key];
       const url=URL.createObjectURL(new Blob([file[format]],{type:'text/plain;charset=utf-8'}));
@@ -3454,6 +3838,7 @@ dialog{padding:0;width:min(640px,calc(100% - 28px));max-height:90vh;border:1px s
     const target=risk();
     if(running||!target?.items.length)return;
     const cfg=C.config(state,target);
+    if(!cfg)return toast('Selecione um tecido para o risco.');
     const panels=[...new Set(target.items.map(item=>item.panel))].map(getPanel).filter(Boolean);
     const missing=panels.filter(panel=>C.grainAxis(panel,false)==null).length;
     const pending=panels.filter(panel=>!panel.grainConfirmed||C.grainAxis(panel,false)==null).length;
@@ -3555,10 +3940,18 @@ self.onmessage = ({data}) => {
     if(update&&state)renderHeader(last(),true);
   }
 
-  let importing = null;
-  async function openFiles(files) {
+  let importing=null, importTarget=null;
+  function startImport(id,use){
+    importTarget={id,use};
+    const picker=$('#files');
+    picker.value='';picker.click();
+  }
+
+  async function openFiles(files,destination) {
     if(!files?.length)return;
-    if(!state.materials.length)return toast('Selecione ou cadastre o tecido antes de importar os moldes.');
+    if(!destination)return pickModel(true,[...files]);
+    const model=currentCatalog().models.find(record=>record.id===destination.id);
+    if(!model)return toast('Escolha um modelo para guardar os moldes.');
     const entries=[...files];
     if(entries.some(file=>file.size>15*1024*1024)||entries.length>24){toast('Selecione até 24 arquivos de no máximo 15 MB cada.');return;}
     const origin=state.projectId;
@@ -3570,7 +3963,7 @@ self.onmessage = ({data}) => {
       if(!raw.length)throw Error('Selecione também o arquivo DXF associado ao RUL.');
       const stem=name=>name.replace(/\.[^.]+$/,'').toLowerCase();
       const dxfs=raw.filter(file=>/\.(?:dxf|aama)$/i.test(file.name));
-      importing={project:state.projectId,rules,groups:raw.map(file=>({file,rul:/\.(?:dxf|aama)$/i.test(file.name)?rules.findIndex(r=>stem(r.name)===stem(file.name)):-1}))};
+      importing={project:state.projectId,destination,model,rules,groups:raw.map(file=>({file,rul:/\.(?:dxf|aama)$/i.test(file.name)?rules.findIndex(r=>stem(r.name)===stem(file.name)):-1}))};
       if(dxfs.length===1&&rules.length===1)importing.groups.find(g=>g.file===dxfs[0]).rul=0;
       for(const group of importing.groups){if(!importing||!dialog.open||origin!==state.projectId)return;await readGroup(group);}
       if(dialog.open)renderImport();
@@ -3602,21 +3995,24 @@ self.onmessage = ({data}) => {
 
   function renderImport() {
     if(!importing||importing.project!==state.projectId)return;
+    const {destination,model}=importing;
+    const fabrics=currentCatalog().materials;
     const pieces=importing.groups.map((group,i)=>{
       const rul=importing.rules.length&&/\.(?:dxf|aama)$/i.test(group.file.name)?field('Arquivo de graduação',`import.rul.${i}`,group.rul,{choices:[[-1,'Sem RUL'],...importing.rules.map((r,j)=>[j,r.name])] }):'';
       if(!group.result)return `<h3 class="import-file">${encode(group.file.name)}</h3>${rul}<p class="negative">${encode(group.error)}</p>`;
       const result=group.result;
       const rows=result.panels.map((p,j)=>{
         const key=`i${i}_${j}`, b=C.box(p.points);
-        const chosenMat=state.materials.find(m=>p.material && m.name.toLowerCase()===p.material.toLowerCase());
+        const chosenMat=fabrics.find(m=>p.material&&CutCatalog.fold(m.name)===CutCatalog.fold(p.material));
         const size=p.size||'', usable=group.scale>0;
         const sizeNote=usable?`${figure((b[2]-b[0])*group.scale,'mm')} × ${figure((b[3]-b[1])*group.scale,'mm')}`:'Escala pendente';
-        return `<div class="import-row"><span class="thumb">${mini(p.points,undefined,p.annotations||[])}</span>${modalField(`Painel <small>${encode(sizeNote)}</small>`,`${key}_name`,p.name)}${modalField('Tamanho',`${key}_size`,size,{placeholder:'Informe'})}${modalField('Tecido',`${key}_mat`,chosenMat?.id||risk()?.material||mat()?.id,{choices:state.materials.map(m=>[m.id,m.name])})}${modalField('Qtd. por peça',`${key}_qty`,p.qty||1,{num:true})}${p.choices?.length?modalField('Linha de corte',`${key}_trace`,'',{choices:[['','Contorno sugerido'],...p.choices.map((x,id)=>[id,`${x.kind||'Traçado'} · camada ${x.layer||'—'}`])]}):''}${modalField('Fio do molde',`${key}_angle`,'review',{choices:[['review',p.grain==null?'A confirmar no editor':'Eixo do arquivo · a confirmar'],...(p.grain==null?[]:[['grain','Confirmar eixo do arquivo'],['reverse','Confirmar eixo invertido']]),['x','Confirmar horizontal para direita'],['y','Confirmar vertical para baixo']]})}<label class="secondary"><input type="checkbox" name="${key}_selected" checked> Incluir</label></div>`;
+        return `<div class="import-row"><span class="thumb">${mini(p.points,undefined,p.annotations||[])}</span>${modalField(`Painel <small>${encode(sizeNote)}</small>`,`${key}_name`,p.name)}${modalField('Tamanho',`${key}_size`,size,{placeholder:'Informe'})}${modalField('Tecido',`${key}_mat`,chosenMat?.id??'',{choices:[['','Definir no projeto'],...fabrics.map(m=>[m.id,m.name])]})}${modalField('Qtd. por peça',`${key}_qty`,p.qty||1,{num:true})}${p.choices?.length?modalField('Linha de corte',`${key}_trace`,'',{choices:[['','Contorno sugerido'],...p.choices.map((x,id)=>[id,`${x.kind||'Traçado'} · camada ${x.layer||'—'}`])]}):''}${modalField('Fio do molde',`${key}_angle`,'review',{choices:[['review',p.grain==null?'A confirmar no editor':'Eixo do arquivo · a confirmar'],...(p.grain==null?[]:[['grain','Confirmar eixo do arquivo'],['reverse','Confirmar eixo invertido']]),['x','Confirmar horizontal para direita'],['y','Confirmar vertical para baixo']]})}<label class="secondary"><input type="checkbox" name="${key}_selected" checked> Incluir</label></div>`;
       }).join('');
-      return `<h3 class="import-file">${encode(group.file.name)} · ${encode(result.type)} · ${result.panels.length} painel(is)</h3><div class="field-grid three">${modalField('Milímetros por unidade',`scale${i}`,group.scale,{num:true,placeholder:'Ex. 1 para mm'})}${modalField('Medida real do 1º painel (mm)',`target${i}`,'',{num:true,placeholder:'Calibrar pela largura X'})}${modalField('Modelo destes moldes',`model${i}`,state.models[0].id,{choices:modelOptions()})}${rul}</div>${result.warnings.length?`<div class="import-notes">${result.warnings.map(w=>`<div>${encode(w)}</div>`).join('')}</div>`:''}<div class="import-items">${rows}</div>`;
+      return `<h3 class="import-file">${encode(group.file.name)} · ${encode(result.type)} · ${result.panels.length} painel(is)</h3><div class="field-grid three">${modalField('Milímetros por unidade',`scale${i}`,group.scale,{num:true,placeholder:'Ex. 1 para mm'})}${modalField('Medida real do 1º painel (mm)',`target${i}`,'',{num:true,placeholder:'Calibrar pela largura X'})}${rul}</div>${result.warnings.length?`<div class="import-notes">${result.warnings.map(w=>`<div>${encode(w)}</div>`).join('')}</div>`:''}<div class="import-items">${rows}</div>`;
     }).join('');
-    modal('Revisar moldes importados',`<p class="secondary">Confira a escala, os contornos e a grade. Para calibrar, informe o comprimento real no eixo X do primeiro painel. Campos vazios ficam pendentes.</p>${pieces}<label class="grade-review"><span><input type="checkbox" name="afterGrade"> Abrir a graduação depois de importar</span></label>`,'Adicionar à modelagem',f=>{
+    modal('Revisar moldes importados',`<p><strong>Modelo ${encode(model.name)}</strong></p><p class="secondary">Confira a escala, os contornos e a grade. Para calibrar, informe o comprimento real no eixo X do primeiro painel. Campos vazios ficam pendentes.</p>${pieces}${destination.use?'<label class="grade-review"><span><input type="checkbox" name="afterGrade"> Abrir a graduação depois de importar</span></label>':''}`,'Salvar moldes no modelo',async f=>{
       const accepted=[], skipped=[], updated=[];
+      const templates=model.panels.map(p=>({...C.clone(p),model:model.id,material:p.fabricId}));
       for(const [i,g] of importing.groups.entries()){
         if(!g.result){skipped.push(g.file.name);continue;}
         const first=C.box(g.result.panels[0].points), target=C.num(f[`target${i}`]);
@@ -3624,8 +4020,8 @@ self.onmessage = ({data}) => {
         for(const [j,p] of g.result.panels.entries()){
           const key=`i${i}_${j}`;if(!f[`${key}_selected`])continue;
           const size=f[`${key}_size`]?.trim(), name=f[`${key}_name`]?.trim(), material=f[`${key}_mat`];
-        const qty=C.num(f[`${key}_qty`]),model=f[`model${i}`]||state.models[0].id;
-          if(!size||!name||!material||!Number.isFinite(scale)||scale<=0||!Number.isInteger(qty)||qty<=0||qty>60){skipped.push(p.name);continue;}
+          const qty=C.num(f[`${key}_qty`]);
+          if(!size||!name||!Number.isFinite(scale)||scale<=0||!Number.isInteger(qty)||qty<=0||qty>60){skipped.push(p.name);continue;}
           const trace=f[`${key}_trace`];
           const points=trace? p.choices[Number(trace)]?.points || p.points:p.points;
           try{
@@ -3639,13 +4035,13 @@ self.onmessage = ({data}) => {
             const axis=p.grain==null?null:native?.length?[native[0],native.at(-1)]:grainThrough(normal,-p.grain);
             const grain=choice==='x'?grainThrough(normal,0):choice==='y'?grainThrough(normal,90):choice==='reverse'?axis?.slice().reverse():axis;
             const grading=trace===''||trace==null?CutGrading.rebase(p,normal,scale,[ox,oy]):null;
-            const entry={id:C.id('importado'),name,size,model,material,qty,points:normal,marks,side:'any',fold:'none',angles:[0],flip:false,source:g.file.name,format:p.type,grain:grain??null,grainConfirmed:Boolean(grain)&&choice!=='review',family:g.file.name+'|'+p.name,grading,gradeOrigin:p.gradeOrigin??null};
-            const original=state.panels.find(other=>other.source===g.file.name&&C.modelOf(other)===model&&other.size===size&&other.material===material&&outline(other)===outline(entry)&&(other.name===name||other.name===p.importName));
+            const entry={id:C.id('molde-cat'),name,size,model:model.id,material,qty,points:normal,marks,side:'any',fold:'none',angles:[0],flip:false,source:g.file.name,format:p.type,grain:grain??null,grainConfirmed:Boolean(grain)&&choice!=='review',family:g.file.name+'|'+p.name,grading,gradeOrigin:p.gradeOrigin??null};
+            const original=templates.find(other=>other.source===g.file.name&&other.size===size&&other.material===material&&outline(other)===outline(entry)&&(other.name===name||other.name===p.importName));
             if(original&&(!original.family||!original.grading&&grading||original.name===p.importName&&name!==p.importName)){
               if(!updated.some(({original:prior})=>prior.id===original.id))updated.push({original,entry});
               continue;
             }
-            if([...state.panels,...accepted].some(other=>signature(other)===signature(entry))){skipped.push(`${name} ${size} (duplicado)`);continue;}
+            if([...templates,...accepted].some(other=>signature(other)===signature(entry))){skipped.push(`${name} ${size} (duplicado)`);continue;}
             accepted.push(entry);
           }catch{skipped.push(`${name} ${size} (geometria inválida)`);}
         }
@@ -3655,11 +4051,22 @@ self.onmessage = ({data}) => {
         original.family=entry.family;original.name=entry.name;original.grading=entry.grading??original.grading;original.gradeOrigin=entry.gradeOrigin??original.gradeOrigin;
         if(!original.grainConfirmed&&entry.grainConfirmed){original.grain=entry.grain;original.grainConfirmed=true;}
       }
-      for(const p of accepted){state.panels.push(p);if(!state.grade.some(g=>C.keyOf(g)===C.keyOf(p)))state.grade.push({size:p.size,qty:1,model:p.model});}
-      state.importNotes=[...skipped,...importing.groups.flatMap(group=>(group.result?.warnings||[]).map(note=>`${group.file.name}: ${note}`))];
-      changed();importing=null;
-      toast(`${accepted.length} molde(s) incluído(s)${updated.length?` · ${updated.length} atualizado(s)`:''}${skipped.length?` · ${skipped.length} pendente(s)`:''}. Use Graduar tamanhos para preparar outros tamanhos.`);
-      if(f.afterGrade){graduation.open(accepted[0]?.model||updated[0]?.entry.model);return false;}
+
+      const notes=[...skipped,...importing.groups.flatMap(group=>(group.result?.warnings||[]).map(note=>`${group.file.name}: ${note}`))];
+      const panels=[...templates,...accepted].map(({model:local,material,...fields})=>({...fields,fabricId:material||''}));
+      const record={...model,panels};
+      return saveCatalog(c=>CutCatalog.replace(c,'models',record),'models',()=>{
+        importing=null;
+        if(destination.use){
+          state.importNotes=notes;
+          const local=attachModel(record,true,new Set(updated.map(entry=>entry.original.id)));
+          dialog.close();
+          if(f.afterGrade){graduation.open(local?.id);return false;}
+        }else modelModal(record);
+        toast(`${accepted.length} molde(s) incluído(s)${updated.length?` · ${updated.length} atualizado(s)`:''}${skipped.length?` · ${skipped.length} pendente(s)`:''}.`);
+        return false;
+      });
+
     },true);
   }
 
@@ -3679,65 +4086,31 @@ self.onmessage = ({data}) => {
     modal('Comparar cenários',`${message}<div class="table-wrap"><table class="sheet"><thead><tr><th>Indicador</th>${headers}</tr></thead><tbody>${row('Peças completas',a=>a.complete)}${row('Consumo',a=>figure(a.meters,'m'))}${row('Custo de tecido',a=>money(a.fabric))}${row('Custo do lote',a=>money(C.costSummary(state,a).total))}${row('Custo por peça',a=>money(C.costSummary(state,a).perUnit))}${row('Situação',a=>a.errors||a.pending||a.missing?'Em revisão':a.complete?'Válido':'Sem peças completas')}</tbody></table></div>`,'',null,true);
   }
 
-  async function pickProject() {
-    if(saveTimer){clearTimeout(saveTimer);saveTimer=0;if(state&&!state.demo)await save();}
-    const projects=dataFile?[...dataFile.data.projects]:await browserProjects();
-    const rows=projects.sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).map(p=>`<tr>${batchCell(p.projectId,p.name)}<td><strong>${encode(p.name)}</strong></td><td>${p.updated?new Date(p.updated).toLocaleDateString('pt-BR'):''}</td><td><div class="inline-actions">${button('Abrir','open-project',p.projectId,'small')}${button('Excluir','delete-project',p.projectId,'small danger')}</div></td></tr>`).join('');
-    modal(dataFile?'Projetos do arquivo de dados':'Projetos deste navegador',`<div data-batch-scope="projects">${batchBar('projects',rows)}<div class="table-wrap"><table class="sheet"><thead><tr>${batchHeader(rows)}<th>Projeto</th><th>Atualização</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty">Nenhum projeto salvo.</td></tr>'}</tbody></table></div></div>`);
+
+  async function pickProject(){
+    const projects=[...workspace.projects].sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
+    const rows=projects.map(p=>`<tr>${batchCell(p.projectId,p.name)}<td><strong>${encode(p.name)}</strong></td><td>${p.updated?new Date(p.updated).toLocaleDateString('pt-BR'):''}</td><td><div class="inline-actions">${button('Abrir','open-project',p.projectId,'small')}${button('Excluir','delete-project',p.projectId,'small danger')}</div></td></tr>`).join('');
+    modal('Projetos',`<div data-batch-scope="projects">${batchBar('projects',rows)}<div class="table-wrap"><table class="sheet"><thead><tr>${batchHeader(rows)}<th>Projeto</th><th>Atualização</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty">Nenhum projeto salvo.</td></tr>'}</tbody></table></div></div>`);
   }
 
-  async function confirmProjectDeletion(ids) {
-    const keys=selectedKeys(ids);
-    const target=dataFile;
-    const projects=target?target.data.projects:await browserProjects();
-    const selectedProjects=selectedRecords(projects,keys,p=>p.projectId);
-    if(!selectedProjects.length)return;
-    let busy=false;
-    confirmRemoval(selectedProjects.length===1?'Excluir projeto':'Excluir projetos',selectedProjects.map(project=>project.name),
-      'Os projetos selecionados serão excluídos com seus cenários e riscos. Os cadastros reutilizáveis continuam disponíveis.',async()=>{
-      if(busy)return false;
-      busy=true;
-      const submit=$('#dialog-form button[type=submit]');
-      submit.disabled=true;
-      try {
-        if(target?.handle)await grant(target);
-        await writeQueue;
-        if(dataFile!==target)throw Error('O arquivo de dados mudou. Abra a lista de projetos novamente.');
-        let remaining,nextActive;
-        if(target){
-          const previous=target.data, next=CutData.removeProjects(previous,keys);
-          if(next===previous)throw Error('Esse projeto já foi removido.');
-          if(target.handle&&!await queueDisk(target,next))throw Error(dataIssue);
-          target.data=next;
-          pendingDisk=false;
-          nextActive=next.active;
-          remaining=next.projects;
-        }else{
-          remaining=projects.filter(p=>!keys.has(p.projectId)).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
-          nextActive=remaining[0]?.projectId??null;
-        }
-        const deletingOpen=keys.has(state.projectId);
-        const cache=waitForBrowser(cacheWrite(['projects','settings'],tx=>{
-          for(const key of keys)tx.objectStore('projects').delete(key);
-          if(deletingOpen)tx.objectStore('settings').put(nextActive,'active');
-        }));
-        if(target)await cache.catch(()=>{});else await cache;
-        if(deletingOpen){
-          const replacement=remaining.find(p=>p.projectId===nextActive);
-          adopt(replacement?C.clone(replacement):blankProject());
-        }
-        await pickProject();
-        if(target&&!target.handle)downloadData(target.data,target.name);
-        else{
-          savedIndicator(target?'Salvo no computador':'Salvo neste navegador');
-          toast(selectedProjects.length===1?'Projeto excluído.':`${selectedProjects.length} projetos excluídos.`);
-        }
-        return false;
-      }finally{
-        busy=false;
-        submit.disabled=false;
-      }
-    });
+  function confirmProjectDeletion(ids){
+    const keys=selectedKeys(ids), projects=selectedRecords(workspace.projects,keys,project=>project.projectId);
+    confirmRemoval(projects.length===1?'Excluir projeto':'Excluir projetos',projects.map(project=>project.name),
+      'Os cadastros continuam disponíveis para outros projetos.',async()=>{
+        const submit=$('#dialog-form button[type=submit]');
+        submit.disabled=true;
+        try{
+          const next=CutData.removeProjects(workspace,keys);
+          stage(next);
+          if(keys.has(state.projectId)){
+            const project=next.projects.find(project=>project.projectId===next.active);
+            adopt(project?C.clone(project):blankProject());
+          }
+          await flush();
+          pickProject();
+          return false;
+        }finally{submit.disabled=false;}
+      });
   }
 
   function changeValue(el) {
@@ -3750,16 +4123,14 @@ self.onmessage = ({data}) => {
       const [kind, sub, prop]=key.split('.');
       if(kind==='material-select'){activateFabric(selectFabric(el.value));return;}
       if(kind==='roll-select'){rollId=el.value;renderMaterial();return;}
+      if(kind==='spread-select'){applySpread(el.value);return;}
       if(kind==='risk-select'){chooseRisk(el.value);changed();return;}
       const validation=el.dataset.min;
       const label=el.getAttribute('aria-label')||el.previousElementSibling?.querySelector('label')?.textContent||el.previousElementSibling?.textContent||'o valor';
       let value=validation!=null?checked(el.value,label,Number(validation),el.dataset.nullable==='true',el.dataset.int==='true'):el.value.trim();
-      if(kind==='mat'){
-        const m=mat();
-        if(sub==='width'){value*=10;if(value<=m.left+m.right||value>20000)throw Error('A largura deve comportar as margens do tecido e ter até 2.000 cm.');}
-        m[sub]=value;
-        m.catalogUpdated=Date.now();
-      } else if(kind==='risk'){
+
+
+      if(kind==='risk'){
         if(sub==='layers'&&value>state.maxLayers)throw Error('O número de camadas supera o limite da mesa.');
         if(sub==='material'&&value!==risk().material){
           if(risk().items.length){const target=risk();renderSettings();modal('Trocar tecido do risco','<p class="secondary">A troca de tecido limpa as posições deste risco para que ele receba os moldes do novo tecido.</p>','Trocar e limpar',()=>{target.material=selectFabric(value)?.id??'';target.roll='';target.items=[];delete target.composition;chooseRisk(target.id);changed();});return;}
@@ -3768,15 +4139,15 @@ self.onmessage = ({data}) => {
           delete risk().composition;
         }
         risk()[sub]=value;
-        if(sub==='material'){materialId=value;rollId=risk().roll;}
+        if(sub==='material'){materialId=value;rollId=risk().roll;assignUnbound(mat());}
         if(sub==='roll'){materialId=risk().material;rollId=value;}
       } else if(kind==='cost'){
         const row=state.costs.find(c=>c.id===sub);
         if(prop==='size'&&value&&row.basis!=='unit')throw Error('Selecione cobrança por peça para limitar por tamanho.');
+        if(['name','type','unit','pack','price'].includes(prop))return;
         row[prop]=value;
         if(prop==='basis'&&value!=='unit')row.size='';
         if(prop==='model')row.size='';
-        if(['name','type','basis','amount','unit','pack','price'].includes(prop))row.catalogUpdated=Date.now();
         changed({draw:prop==='basis'||prop==='model'});return;
       } else if(kind==='item'){
         const target=chosen();if(!target||target.locked)throw Error('Destrave o molde antes de mudar a posição.');
@@ -3788,34 +4159,68 @@ self.onmessage = ({data}) => {
 
   const actionHandlers = {
     save:()=>save(true), 'project-list':pickProject,
-    'data-files':()=>openDataMenu(), 'data-open':()=>chooseData(false),'data-create':()=>chooseData(true),'data-switch':kind=>chooseData(kind==='create',true),
-    'data-browser':()=>{storageChoice='browser';dataIssue='';localSetting('dataMode','browser');savedIndicator(dataStatus());dialog.close();},
-    'data-export':exportData,'data-reconnect':reconnectData,'data-migrate':mergeBrowserData,
-    'open-project':async key=>{const data=dataFile?dataFile.data.projects.find(p=>p.projectId===key):await localRequest('projects',store=>store.get(key));if(data){dialog.close();adopt(C.clone(data));save();}},
+
+    backup:openBackup,'backup-download':()=>downloadData(workspace),
+    'backup-recovery':()=>downloadData(recoveryDraft),
+    'backup-browser':async()=>{
+      const [projects,catalog]=await Promise.all([
+        localRequest('projects',store=>store.getAll()),localRequest('settings',store=>store.get('catalog'))
+      ]);
+      const data=CutData.create(projects.filter(p=>!p.demo),null,catalog);
+      modal('Importar projetos deste navegador','<p>Inclua seus projetos locais e seus cadastros nesta conta.</p>','Importar',()=>importBackup(data));
+    },
+    'backup-import':()=>{const picker=$('#data-file-input');picker.value='';picker.click();},
+    'retry-entry':openWorkspace,'sign-out':signOut,
+    'open-project':key=>{
+      const project=workspace.projects.find(p=>p.projectId===key);
+      if(project){dialog.close();adopt(C.clone(project));stage({...workspace,active:key});flush().catch(err=>toast(err.message));}
+    },
     'delete-project':confirmProjectDeletion,
-    'new-project':async()=>{if(state&&!state.demo)await save();adopt(newSeed());save();},
-    demo:async()=>{if(state&&!state.demo)await save();adopt(newSeed(true));},
+    'new-project':async()=>{await save();adopt(newSeed());stageProject();await save();},
+
     'grade-editor':()=>graduation.open(),
     'project-edit':()=>modal('Nome do projeto',modalField('Nome','name',state.name,{required:true,max:80}),'Salvar nome',f=>{state.name=requiredText(f.name,'o nome do projeto');changed();}),
     'material-edit':()=>editMaterial(mat()),'material-new':()=>editMaterial(null),'roll-edit':()=>editRoll(roll()),'roll-new':()=>editRoll(null),
     'cost-catalog':chooseCostFromCatalog,
     'catalog-list':catalogList,'catalog-new':tab=>catalogItemEditor(tab),
     'catalog-edit':key=>{
-      const [tab,id]=JSON.parse(key);
-      const item=currentCatalog()[catalogCollection(tab)].find(row=>row.id===id);
+      const [tab,id]=JSON.parse(key),item=currentCatalog()[catalogCollection(tab)].find(row=>row.id===id);
       if(item)catalogItemEditor(tab,item);
     },
     'catalog-delete':deleteCatalogItem,
     'batch-delete':deleteBatch,
-    'project-material-edit':key=>{const item=state.materials.find(m=>m.id===key);if(item)editMaterial(item);},
-    'project-material-delete':deleteProjectMaterial,
-    'project-roll-edit':key=>{const item=state.rolls.find(r=>r.id===key);if(item)editRoll(item);},
-    'project-roll-delete':deleteProjectRoll,'model-delete':deleteModel,
-    'jump-project-section':id=>{dialog.close();document.getElementById(id)?.scrollIntoView();},
+
+
     'grading-download':graduation.download,
     'grading-export-delete':deleteGradingExports,
-    'model-new':()=>modelModal(),
-    'model-edit':key=>modelModal(state.models.find(m=>m.id===key)),
+    'model-new':()=>pickModel(),
+    'model-create':use=>modelModal(null,use==='use'),
+    'model-edit':key=>{
+      const local=state.models.find(m=>m.id===key);
+      const record=currentCatalog().models.find(m=>m.id===local?.catalogId);
+      if(record)modelModal(record,true);
+      else toast('O cadastro deste modelo não está disponível. Os moldes da simulação foram preservados.');
+    },
+    'model-import':id=>startImport(id,false),'model-import-use':id=>startImport(id,true),
+    'model-sync':id=>{
+      const model=currentCatalog().models.find(row=>row.id===id);
+      if(model){attachModel(model,true);dialog.close();}
+    },
+    'model-remove-local':deleteModel,
+    'global-panel-delete':key=>{const [id,panel]=JSON.parse(key);deleteGlobalPanels(id,[panel]);},
+    'global-grade-delete':key=>{const [id,entry]=JSON.parse(key);deleteGlobalGrading(id,[entry]);},
+    'global-grade-download':key=>{
+      const [id,name,format]=JSON.parse(key),record=currentCatalog().models.find(m=>m.id===id);
+      const file=record?.exports?.find(entry=>entry.name===name);
+      if(!file||!['dxf','rul'].includes(format))return;
+      const url=URL.createObjectURL(new Blob([file[format]],{type:'text/plain;charset=utf-8'}));
+      const link=document.createElement('a');
+      link.href=url;link.download=`${name}.${format}`;link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    },
+    'global-panel-edit':key=>{const [id,panel]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)panelModal(record.panels.find(p=>p.id===panel),false,record);},
+    'global-panel-export':key=>{const [id,panel]=JSON.parse(key);const record=currentCatalog().models.find(m=>m.id===id);if(record)exportPanelDialog(panel,record);},
+    'spread-save':()=>editSpread(null,true),
     limits:editLimits,
     'risk-edit':()=>editRisk(risk()),'risk-new':()=>editRisk(null),
     'risk-delete':()=>{const r=risk();if(r)deleteRisks(pairKey(active().id,r.id));},
@@ -3834,7 +4239,7 @@ self.onmessage = ({data}) => {
     compare,compose, panels:panelList,
     'panel-new':()=>panelModal(),'panel-edit':key=>panelModal(getPanel(key)), 'panel-dup':key=>panelModal(getPanel(key),true),
     'panel-delete':deletePanels,'panel-export':exportPanelDialog,
-    import:()=>{const picker=$('#files');picker.value='';picker.click();},
+    import:()=>pickModel(true),
     optimize:openOptimization,'cancel-worker':cancelOptimization,
     'print-risk':previewRiskPrint,'send-risk-print':sendRiskPrint,
     'discard-opt':()=>{upcoming=null;render();},
@@ -3874,7 +4279,8 @@ self.onmessage = ({data}) => {
       if(angles.length&&!angles.some(a=>Math.abs(a-item.angle)<0.001))item.angle=angles[0];
       changed({history});
     },
-    'cost-new':type=>{const item={id:C.id('custo'),type,name:'',basis:type==='extra'?'lot':'unit',amount:1,pack:1,price:null,size:'',unit:'un.'};state.costs.push(item);changed();document.querySelector(`[data-bind="cost.${item.id}.name"]`)?.focus();},
+    'cost-new':type=>catalogItemEditor(type,null,true),
+
     'cost-remove':removeCostLine,
     'close-modal':()=>{dialog.close();importing=null;}
   };
@@ -3897,11 +4303,13 @@ self.onmessage = ({data}) => {
     if(event.target.matches('[data-batch-all],[data-batch-item]'))updateBatchSelection(event.target);
     else changeValue(event.target);
   });
-  $('#files').addEventListener('change',event=>openFiles(event.target.files));
+  $('#files').addEventListener('change',event=>{const target=importTarget;importTarget=null;openFiles(event.target.files,target);});
   $('#data-file-input').addEventListener('change',async event=>{
     const picked=event.target.files[0];if(!picked)return;
-    try{const source=await picked.text(); await admit(CutData.parse(source),null,picked.name,source);}
-    catch(error){toast(CutData.describe(error));}
+    try{
+      const data=CutData.parse(await picked.text());
+      modal('Importar backup',`<p>Incluir projetos e cadastros novos deste arquivo? Os registros que já existem serão mantidos.</p>`,'Importar',()=>importBackup(data));
+    }catch(error){toast(error.message);}
   });
   const scroller=$('#plot-scroller');
   scroller.addEventListener('dragover',event=>{if(event.dataTransfer?.types.includes('Files')){event.preventDefault();scroller.classList.add('dropping');}});
@@ -4005,37 +4413,11 @@ self.onmessage = ({data}) => {
   window.addEventListener('resize',()=>{hideHelp();if(state&&!drag)renderPlot();});
   dialog.addEventListener('cancel',()=>{importing=null;});
 
-  state=blankProject();render();
-  (async()=>{
-    const initial=state.projectId;
-    try{
-      const [key,mode,link,catalog]=await waitForBrowser(Promise.all(['active','dataMode','dataLink','catalog'].map(name=>localRequest('settings',store=>store.get(name)))));
-      if(state.projectId!==initial||revision)return;
-      browserCatalog=CutData.catalogOf(await browserProjects(),catalog);
-      if(state.projectId!==initial||revision)return;
-      storageChoice=mode;
-      if(mode==='file'){
-        if(link?.handle){
-          try{
-            const file=await link.handle.getFile(),source=await file.text(),db=CutData.parse(source);
-            if(db.id!==link.id)throw Error('O arquivo no caminho anterior contém outra base. Confira e associe o JSON correto.');
-            if(state.projectId!==initial||revision)return;
-            await admit(db,link.handle,file.name,source);
-            if(link.handle.queryPermission&&await link.handle.queryPermission({mode:'readwrite'})!=='granted')savedIndicator('Arquivo aberto · autorize para gravar');
-            return;
-          }catch(error){dataIssue=CutData.describe(error);}
-        }else dataIssue='Selecione o JSON novamente para conectar o arquivo de dados.';
-      }
-      if(key){
-        const data=await waitForBrowser(localRequest('projects',store=>store.get(key)));
-        if([1,2].includes(data?.schema)&&state.projectId===initial&&!revision)adopt(data);
-      }
-      if(state.projectId===initial&&!revision){renderMaterial();renderSettings();}
-      if(storageChoice||dataIssue)savedIndicator(dataStatus());
-      if((!storageChoice||dataIssue)&&!dialog.open)openDataMenu(true);
-    }catch{savedIndicator('Arquivo de dados ainda não associado');if(!dialog.open)openDataMenu(true);}
-  })();
-  window.addEventListener('beforeunload',event=>{if(dataFile&&pendingDisk){event.preventDefault();event.returnValue='';}});
+
+  openWorkspace();
+  window.addEventListener('online',()=>{if(!$('#workspace').hidden&&draft)flush().catch(()=>{});});
+  window.addEventListener('beforeunload',event=>{if(draft){event.preventDefault();event.returnValue='';}});
+
 })();
 </script>
 </body>
